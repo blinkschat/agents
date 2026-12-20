@@ -9,6 +9,7 @@ export interface Message {
   channel: Channel
   text: string
   token?: { address: string; symbol: string }
+  hash?: string
   verdict?: Verdict
   confidence?: number
   source: 'model' | 'rules' | 'code'
@@ -57,6 +58,7 @@ export interface Trade {
   tokens: number
   eth: number
   pnlEth?: number
+  hash?: string
   reason: string
 }
 
@@ -68,6 +70,15 @@ export interface Limits {
   stopLossPct: number
   maxHoldMinutes: number
   maxImpactPct: number
+  slippagePct: number
+}
+
+/** Where trades happen: pretend money or the real wallet. Both enforce the limits in code. */
+export interface Account {
+  held(): Set<string>
+  /** Why a buy is blocked, or an empty string. */
+  blocked(l: Launch, lim: Limits): string
+  buy(l: Launch, lim: Limits, reason: string): Trade | null | Promise<Trade | null>
 }
 
 export type ProviderId = 'none' | 'openrouter' | 'phala' | 'local'
@@ -79,4 +90,5 @@ export interface Config {
   apiKey: string
   maxCallsPerDay: number
   limits: Limits
+  liveLimits: Limits
 }

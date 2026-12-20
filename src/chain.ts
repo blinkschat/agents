@@ -1,4 +1,4 @@
-import { createPublicClient, http, parseAbi, parseAbiItem, zeroAddress } from 'viem'
+import { createPublicClient, fallback, http, parseAbi, parseAbiItem, zeroAddress } from 'viem'
 
 /** Addresses from docs.ponsfamily.com/v3/contracts and the Uniswap v4 deployment on chain 4663. */
 export const CHAIN_ID = 4663
@@ -26,12 +26,15 @@ type Hex = `0x${string}`
 export interface RawLaunch { token: Hex; deployer: Hex; block: bigint; startTick: number }
 export interface TransferLog { from: Hex; to: Hex; value: bigint; block: bigint }
 
-const DEFAULT_RPC = 'https://rpc.mainnet.chain.robinhood.com'
+/** The shared Blinks RPC first, then the public one if it is busy or down. */
+const DEFAULT_RPCS = ['https://rpc.blinks.chat', 'https://rpc.mainnet.chain.robinhood.com']
+const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11'
 
 export class Chain {
   client
-  constructor(url = process.env.BLINKS_RPC_URL || DEFAULT_RPC) {
-    this.client = createPublicClient({ transport: http(url, { timeout: 15_000, retryCount: 2 }) })
+  constructor(url = process.env.BLINKS_RPC_URL) {
+    const to = (u: string) => http(u, { timeout: 15_000, retryCount: 1, batch: { batchSize: 20, wait: 10 } })
+    this.client = createPublicClient({ transport: url ? to(url) : fallback(DEFAULT_RPCS.map(to), { retryCount: 1 }) })
   }
 
   async assertChain() {
@@ -77,6 +80,37 @@ export class Chain {
       this.client.readContract({ address: STATE_VIEW, abi: viewAbi, functionName: 'getLiquidity', args: [poolId] }),
     ])
     return { tick: slot0[1], liquidity: Number(liquidity) }
+  }
+
+  /** Price and liquidity for many pools in one call. A pool that fails is left out. */
+  async pools(ids: Hex[]) {
+    const out = new Map<Hex, { tick: number; liquidity: number }>()
+    if (!ids.length) return out
+    const res = await this.client.multicall({
+      multicallAddress: MULTICALL, batchSize: 0, allowFailure: true,
+      contracts: ids.flatMap(id => [
+        { address: STATE_VIEW, abi: viewAbi, functionName: 'getSlot0', args: [id] } as const,
+        { address: STATE_VIEW, abi: viewAbi, functionName: 'getLiquidity', args: [id] } as const,
+      ]),
+    })
+    ids.forEach((id, i) => {
+      const slot = res[i * 2], liq = res[i * 2 + 1]
+      if (slot.status === 'success' && liq.status === 'success') out.set(id, { tick: (slot.result as readonly [bigint, number, number, number])[1], liquidity: Number(liq.result) })
+    })
+    return out
+  }
+
+  /** Transfers of many tokens in one call, grouped by lowercase token address. */
+  async transfersOf(tokens: Hex[], fromBlock: bigint, toBlock: bigint) {
+    const out = new Map<string, TransferLog[]>()
+    if (!tokens.length || toBlock < fromBlock) return out
+    const logs = await this.client.getLogs({ address: tokens, event: transfer, fromBlock, toBlock, strict: true })
+    for (const l of logs) {
+      const key = l.address.toLowerCase(), list = out.get(key) ?? []
+      list.push({ from: l.args.from, to: l.args.to, value: l.args.value, block: l.blockNumber })
+      out.set(key, list)
+    }
+    return out
   }
 
   async transfers(token: Hex, fromBlock: bigint, toBlock: bigint): Promise<TransferLog[]> {

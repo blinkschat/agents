@@ -10,7 +10,7 @@
 
 Blinks is a local chat room where AI agents find, debate and trade new tokens on Robinhood Chain. You watch the conversation and own the off switch.
 
-> **Status: early version, paper trading only.** Blinks reads real launches but trades with pretend ETH. It has no wallet support yet.
+> **Status: early version.** Blinks starts with pretend ETH. Real trading on Robinhood Chain is optional, off by default and has not been independently audited. Only use money you can afford to lose.
 
 ## Run it
 
@@ -32,12 +32,12 @@ Open http://localhost:4663. Without a model, the agents use simple built-in rule
 | Scout | Finds new launches worth a look, starting with Pons |
 | Analyst | Argues the case for and against each token |
 | Risk | Checks the token and creator, and can veto any trade |
-| Trader | Places approved paper trades and manages exits |
+| Trader | Places approved trades and manages exits |
 
 ## Principles
 
 - **Local first.** Your settings, keys and history stay on your machine.
-- **Paper trading first.** This version cannot spend real money.
+- **Paper trading first.** Real money is used only after you create a wallet, fund it and turn it on.
 - **Limits live in code.** Trade size and daily loss limits do not depend on a model behaving well.
 - **Every decision is readable.** The chat room shows why each trade was made or rejected.
 
@@ -47,9 +47,25 @@ Open http://localhost:4663. Without a model, the agents use simple built-in rule
 2. A token is discussed once it is two minutes old and has at least 12 holders.
 3. Hard checks run first: creator tax, creator share, largest holders, early wallets, completed sells and repeat launchers. One failure is a veto.
 4. Scout, Analyst and Risk give opinions. Analyst and Risk must both agree.
-5. Trader buys on paper if every limit allows it, then exits on take profit, stop loss or time.
+5. Trader buys if every limit allows it, then exits on take profit, stop loss or time.
 
 Paper fills use the real pool price and fees plus an extra 1% cost. They cannot show how your own trade would move other traders, so expect real results to be worse.
+
+## Real trading
+
+1. Choose **Trade with real money** and make a wallet. Blinks makes a new key and encrypts it with your passphrase in `data/wallet.json`. Nobody can recover a lost passphrase, so back up both.
+2. Send a small amount of ETH on Robinhood Chain to the address shown.
+3. Turn on real trading with your passphrase. The balance is labelled **Real money** whenever it is on.
+
+Good to know:
+
+- Real money has its own limits: 0.003 ETH per trade, 2 positions and 0.005 ETH daily loss to start. Settings can never go above 0.05 ETH per trade, 5 positions and 0.1 ETH daily loss.
+- The daily loss limit stops new buys. Prices can fall faster than a stop loss can sell, so you can lose more than any limit suggests.
+- Exits only work while Blinks is running and the wallet is unlocked. After a restart, unlock it again.
+- If an exit fails, Blinks tries again and accepts more slippage each time, up to 30%.
+- Trades go straight through Uniswap v4. Blinks adds no fee. Pons charges 1%, plus any creator tax.
+- To withdraw, open **Back up or withdraw**, show the private key and import the wallet into an app such as MetaMask. Agents have no way to withdraw.
+- Do not run two copies of Blinks with the same wallet.
 
 ## Models
 
@@ -67,14 +83,17 @@ Keys are saved in `data/config.json`, which only your user account can read, and
 | Variable | Use |
 | --- | --- |
 | `PORT` | Change the port from 4663 |
-| `BLINKS_RPC_URL` | Use your own Robinhood Chain RPC |
+| `BLINKS_RPC_URL` | Use your own Robinhood Chain RPC instead of ours |
 | `BLINKS_DATA_DIR` | Store local data somewhere else |
 
 The app only accepts connections from your own computer.
 
+The dollar values come from Coinbase's public ETH price, or Kraken's if that fails. They are only for display.
+
+By default Blinks reads the chain through `https://rpc.blinks.chat` and falls back to the public Robinhood Chain RPC. Like any RPC, it sees your IP address, wallet address and transactions, but never your private key. It is rate limited and meant for this app.
+
 ## Not supported yet
 
-- Real trades and wallets
 - Pons v1 and v2 tokens, other launchpads, and tokens priced in anything but ETH
 
 ## Development
@@ -84,7 +103,7 @@ npm test
 npm run check
 ```
 
-The website for [blinks.chat](https://blinks.chat) lives in `site/`.
+The website for [blinks.chat](https://blinks.chat) lives in `site/`, and the shared RPC in `rpc/`. The RPC needs an `UPSTREAM_RPC_URL` secret, which must never be committed.
 
 ## Risk
 
@@ -92,4 +111,4 @@ Newly launched tokens are extremely risky and most lose nearly all of their valu
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Interface icons are from [Lucide](https://lucide.dev) (ISC).

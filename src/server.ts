@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { App } from './app.ts'
+import { short } from './live.ts'
 import { Store } from './store.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -52,15 +53,22 @@ export function serve(app: App, port: number) {
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' })
       const input = await body(req)
+      const { passphrase = '', on = false } = input as { passphrase?: string; on?: boolean }
+      if (typeof passphrase !== 'string' || passphrase.length > 500) return json(res, 400, { error: 'Invalid passphrase' })
       if (path === '/api/pause') app.setPaused((input as { paused?: unknown }).paused !== false)
-      else if (path === '/api/sell-all') app.sellAll()
+      else if (path === '/api/sell-all') await app.sellAll()
       else if (path === '/api/reset') app.resetPaper()
       else if (path === '/api/config') app.configure(input)
       else if (path === '/api/forget-key') app.forgetKey()
+      else if (path === '/api/wallet/create') await app.createWallet(passphrase)
+      else if (path === '/api/wallet/unlock') await app.unlockWallet(passphrase)
+      else if (path === '/api/wallet/lock') app.lockWallet()
+      else if (path === '/api/wallet/reveal') return json(res, 200, { key: await app.wallet.reveal(passphrase) })
+      else if (path === '/api/live') await app.setLive(on === true, passphrase)
       else return json(res, 404, { error: 'Not found' })
       json(res, 200, { ok: true })
     } catch (e) {
-      if (!res.headersSent) json(res, 400, { error: e instanceof SyntaxError ? 'Invalid JSON' : 'Request failed' })
+      if (!res.headersSent) json(res, 400, { error: e instanceof SyntaxError ? 'Invalid JSON' : short(e) })
       else res.end()
     }
   })
@@ -72,7 +80,7 @@ if (import.meta.main) {
   const port = Number(process.env.PORT) || 4663
   const app = new App(new Store(process.env.BLINKS_DATA_DIR || `${root}data`))
   const server = serve(app, port)
-  server.on('listening', () => { console.log(`\n  Blinks is awake: http://localhost:${port}\n  Paper trading only. Press Ctrl+C to stop.\n`); void app.run() })
+  server.on('listening', () => { console.log(`\n  Blinks is awake: http://localhost:${port}\n  ${app.live.state.enabled ? 'Real trading is on. Unlock the wallet in the app to continue.' : 'Paper trading.'} Press Ctrl+C to stop.\n`); void app.run() })
   server.on('error', e => { console.error((e as NodeJS.ErrnoException).code === 'EADDRINUSE' ? `Port ${port} is busy. Try PORT=4700 npm start` : e); process.exit(1) })
   for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { app.save(); process.exit(0) })
 }

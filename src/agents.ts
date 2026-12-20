@@ -1,8 +1,8 @@
 import { runChecks } from './checks.ts'
 import { marketCapEth, multiple } from './curve.ts'
+import { short } from './live.ts'
 import type { Model, Opinion } from './llm.ts'
-import type { Paper } from './paper.ts'
-import type { AgentId, Config, Launch, Message } from './types.ts'
+import type { Account, AgentId, Config, Launch, Message, Trade } from './types.ts'
 
 const MIN_AGE = 2 * 60_000
 const MAX_AGE = 90 * 60_000
@@ -22,7 +22,7 @@ const ROLE: Record<'scout' | 'analyst' | 'risk', string> = {
 }
 
 type Say = (m: Omit<Message, 'id' | 'at'>) => void
-export interface Desk { config: () => Config; model: Model; paper: Paper; say: Say; changed: () => void; paused: () => boolean }
+export interface Desk { config: () => Config; model: Model; account: () => Account; live: () => boolean; say: Say; changed: () => void; paused: () => boolean }
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`
 const age = (l: Launch) => Math.max(1, Math.round((Date.now() - l.launchedAt) / 60_000))
@@ -39,7 +39,7 @@ export class Agents {
 
   /** The next launch worth discussing: old enough to judge, young enough to matter, with real holders. */
   pick(launches: Launch[]): Launch | undefined {
-    const now = Date.now(), held = this.desk.paper.held()
+    const now = Date.now(), held = this.desk.account().held()
     return launches
       .filter(l => {
         const a = now - l.launchedAt, seen = this.reviewed.get(l.token)
@@ -50,7 +50,7 @@ export class Agents {
   }
 
   async review(l: Launch) {
-    const { paper, say } = this.desk
+    const { say } = this.desk
     const config = this.desk.config()
     const seen = this.reviewed.get(l.token)
     this.reviewed.set(l.token, { count: (seen?.count ?? 0) + 1, holders: l.holders })
@@ -85,13 +85,20 @@ export class Agents {
       }
       // Numbers may have moved while the agents were talking, so check again before buying.
       const late = runChecks(l).filter(c => !c.ok)
-      const why = late.length ? late[0].text : paper.blocked(l, config.limits)
+      const account = this.desk.account(), live = this.desk.live()
+      const limits = live ? config.liveLimits : config.limits
+      const why = late.length ? late[0].text : account.blocked(l, limits)
       if (why) {
         say({ agent: 'trader', channel: 'trades', token, source: 'code', verdict: 'pass', text: `Approved, but the limits say no. ${why}.` })
         return
       }
-      const t = paper.buy(l, config.limits, 'Approved by Analyst and Risk')
-      say({ agent: 'trader', channel: 'trades', token, source: 'code', verdict: 'trade', text: `Paper bought ${Math.round(t.tokens).toLocaleString('en-US')} ${l.symbol} for ${t.eth} ETH. Out at +${config.limits.takeProfitPct}%, -${config.limits.stopLossPct}% or ${config.limits.maxHoldMinutes} min.` })
+      let t: Trade | null
+      try { t = await account.buy(l, limits, 'Approved by Analyst and Risk') } catch (e) {
+        say({ agent: 'trader', channel: 'trades', token, source: 'code', verdict: 'pass', text: `I did not get into ${l.symbol}. ${short(e)}.` })
+        return
+      }
+      if (live || !t) return // The live account reports its own trades once the chain confirms them.
+      say({ agent: 'trader', channel: 'trades', token, source: 'code', verdict: 'trade', text: `Bought ${Math.round(t.tokens).toLocaleString('en-US')} ${l.symbol} for ${t.eth} pretend ETH. Out at +${limits.takeProfitPct}%, -${limits.stopLossPct}% or ${limits.maxHoldMinutes} min.` })
     } finally {
       this.thinking = null
       this.abort = null

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "blinks-rpc",
+  "main": "./worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // UPSTREAM_RPC_URL holds a private key. Set it with: npx wrangler secret put UPSTREAM_RPC_URL --config rpc/wrangler.jsonc
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "4663", "simple": { "limit": 120, "period": 60 } }],
+  "routes": [{ "pattern": "rpc.blinks.chat", "custom_domain": true }]
+}

@@ -106,7 +106,7 @@ function desk(ask: (system: string) => Promise<unknown>) {
   const model = new Model(); let calls = 0
   model.ask = (async (_c: unknown, s: string) => { calls++; return ask(s) }) as never
   const paper = new Paper()
-  return { said, paper, calls: () => calls, agents: new Agents({ config: () => config, model, paper, say: m => said.push(m), changed() {}, paused: () => false }) }
+  return { said, paper, calls: () => calls, agents: new Agents({ config: () => config, model, account: () => paper, live: () => false, say: m => said.push(m), changed() {}, paused: () => false }) }
 }
 
 test('agents buy only when Analyst and Risk both agree', async () => {

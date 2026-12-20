@@ -7,61 +7,93 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23fff'/%3E%3Cpath d='M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0' fill='none' stroke='%23111' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <aside class="side" aria-label="Rooms and agents">
-    <div class="brand"><span id="logo"></span><b>Blinks</b><span class="tag">Paper</span></div>
-    <h2>Rooms</h2>
-    <nav id="rooms"></nav>
-    <h2>Agents</h2>
-    <ul id="agents"></ul>
-    <button class="wallet" id="open-settings" type="button">
-      <span><small>Paper balance</small><b id="equity">1.0000 ETH</b></span>
-      <span class="pnl" id="pnl"></span>
-      <span class="gear">Settings</span>
-    </button>
-  </aside>
+<body data-pane="main">
+  <svg hidden>
+    <symbol id="i-trades" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  </svg>
+
+  <nav id="list" aria-label="Crew">
+    <div class="bar"><svg class="logo" viewBox="4 10 24 11" aria-hidden="true"><path d="M6 18.500a4.500 4.500 0 0 1 8 0M18 18.500a4.500 4.500 0 0 1 8 0"/></svg><b>Blinks</b></div>
+    <div id="people"></div>
+    <div id="menu">
+      <button type="button" class="item" data-view="trades"><svg class="icon" aria-hidden="true"><use href="#i-trades"/></svg>Trades</button>
+      <button type="button" class="item" id="menu-wallet"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>Wallet<span id="wallet-state"></span></button>
+      <button type="button" class="item" id="open-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Settings</button>
+    </div>
+  </nav>
 
   <main>
-    <header class="room"><b id="room-name"># trenches</b><span id="room-about"></span><button type="button" id="toggle-market" aria-expanded="false" aria-controls="market">Market</button></header>
-    <p id="banner" class="banner" role="status" hidden></p>
-    <div id="chat" class="chat" tabindex="0" aria-label="Agent chat"><div id="log"></div></div>
-    <button type="button" id="jump" class="jump" hidden>New messages</button>
-    <footer class="dock">
-      <span id="dock-face"></span>
-      <span id="dock-text" role="status">Waking up</span>
-      <button type="button" id="sell-all">Sell all</button>
-      <button type="button" id="pause" class="primary">Pause</button>
-    </footer>
+    <header class="bar">
+      <button type="button" class="plain only-phone" id="to-list" aria-label="Back to the crew"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <span id="head-face"></span>
+      <div class="head"><h1 id="title">Crew room</h1><p id="status" role="status">Waking up</p></div>
+      <button type="button" id="to-side"></button>
+      <button type="button" id="pause">Pause</button>
+    </header>
+    <p id="banner" role="status" hidden></p>
+    <div id="chat" tabindex="0" aria-label="Agent chat"><div id="log"></div></div>
+    <button type="button" id="jump" hidden>New messages</button>
+    <div id="trades" tabindex="0" aria-label="Trades" hidden></div>
   </main>
 
-  <aside class="market" id="market" aria-label="Market">
-    <section><h2>Open positions</h2><div id="positions"></div></section>
-    <section><h2>New on Pons</h2><div id="launches"></div></section>
+  <aside id="side" aria-label="Details">
+    <header class="bar"><button type="button" class="plain" id="side-back" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h2 id="side-title"></h2></header>
+    <div id="side-body">
+      <div id="portfolio">
+        <section>
+          <p class="label"><span id="money-label"></span><span id="money-kind" class="tag"></span></p>
+          <p id="money-total"></p>
+          <p id="money-day"></p>
+          <div id="chart" hidden><svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img"><path/></svg><i></i><span></span></div>
+          <p id="chart-note" class="note" hidden>Last 24 hours</p>
+          <button type="button" id="go-real"></button>
+        </section>
+        <section id="holding"><h3>Holding <button type="button" class="text" id="sell-all">Sell all</button></h3><div id="positions"></div></section>
+        <section><h3>Watching</h3><div id="watching"></div><details id="rest"><summary></summary><div></div></details></section>
+      </div>
+      <div id="agent" hidden></div>
+      <div id="token" hidden></div>
+    </div>
   </aside>
 
+  <dialog id="wallet" aria-labelledby="wallet-title">
+    <form>
+      <header><h2 id="wallet-title"></h2><button type="button" class="plain" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <p id="wallet-text"></p>
+      <div id="wallet-address"><code></code><button type="button" id="copy">Copy address</button></div>
+      <div class="field" id="pass-field"><label for="passphrase">Passphrase</label><input id="passphrase" type="password" autocomplete="off"></div>
+      <div class="field" id="repeat-field"><label for="repeat">Repeat passphrase</label><input id="repeat" type="password" autocomplete="off"></div>
+      <label class="agree" id="agree-field"><input id="agree" type="checkbox"><span></span></label>
+      <p class="error" id="wallet-error" role="alert"></p>
+      <button type="submit" class="solid" id="wallet-go"></button>
+      <div id="wallet-more"><button type="button" id="live-off">Turn real trading off</button><button type="button" id="lock">Lock wallet</button></div>
+      <details id="backup"><summary>Back up or withdraw</summary>
+        <p>Your private key opens this wallet in any wallet app. Anyone who sees it can take everything.</p>
+        <div class="field"><label for="reveal-pass">Passphrase</label><input id="reveal-pass" type="password" autocomplete="off"></div>
+        <button type="button" id="reveal">Show private key</button><code id="key" hidden></code><p class="error" id="reveal-error" role="alert"></p>
+      </details>
+    </form>
+  </dialog>
+
   <dialog id="settings" aria-labelledby="settings-title">
-    <form method="dialog" id="settings-form">
-      <h1 id="settings-title">Settings</h1>
-      <fieldset><legend>Model</legend>
-        <label>Provider<select id="provider"></select></label>
-        <p id="provider-note" class="note"></p>
-        <label data-model>Model<input id="model" autocomplete="off" spellcheck="false"></label>
-        <label data-local>Address<input id="base-url" autocomplete="off" spellcheck="false"></label>
-        <label data-key>API key<input id="api-key" type="password" autocomplete="off" spellcheck="false"></label>
-        <button type="button" id="forget" data-key>Remove saved key</button>
-        <label data-model>Most model calls per day<input id="max-calls" type="number" min="0" max="5000" step="1"></label>
+    <form>
+      <header><h2 id="settings-title">Settings</h2><button type="button" class="plain" data-close aria-label="Close without saving"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <fieldset><legend>AI model</legend><div id="providers"></div>
+        <div class="field" data-for="key"><label for="api-key">API key</label><input id="api-key" type="password" autocomplete="off"><button type="button" class="text" id="forget">Remove saved key</button></div>
+        <div class="field" data-for="url"><label for="base-url">Address</label><input id="base-url" autocomplete="off" spellcheck="false"></div>
+        <div class="field" data-for="model"><label for="model">Model name</label><input id="model" autocomplete="off" spellcheck="false"></div>
+        <div class="rows" data-for="model"><div class="row"><label for="max-calls">Most model calls per day</label><span><input id="max-calls" type="number" min="0" max="5000" step="1"></span></div></div>
       </fieldset>
-      <fieldset class="grid"><legend>Limits</legend>
-        <label>ETH per trade<input data-limit="maxTradeEth" type="number" min="0.001" max="0.5" step="any"></label>
-        <label>Open positions<input data-limit="maxOpenPositions" type="number" min="1" max="10" step="1"></label>
-        <label>Daily loss, ETH<input data-limit="dailyLossEth" type="number" min="0.001" max="1" step="any"></label>
-        <label>Max price impact, %<input data-limit="maxImpactPct" type="number" min="0.5" max="20" step="any"></label>
-        <label>Take profit, %<input data-limit="takeProfitPct" type="number" min="5" max="1000" step="any"></label>
-        <label>Stop loss, %<input data-limit="stopLossPct" type="number" min="5" max="90" step="any"></label>
-        <label>Longest hold, minutes<input data-limit="maxHoldMinutes" type="number" min="1" max="1440" step="1"></label>
+      <fieldset><legend>Trading limits</legend>
+        <div class="tabs" role="group" aria-label="Limits for"><button type="button" data-rules="limits" aria-pressed="true">Pretend money</button><button type="button" data-rules="liveLimits" aria-pressed="false">Real money</button></div>
+        <div id="rules"></div>
+        <button type="button" class="text" id="reset">Start over with 1 pretend ETH</button>
       </fieldset>
-      <p id="settings-error" class="error" role="alert"></p>
-      <div class="actions"><button type="button" id="reset">Reset paper account</button><span></span><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div>
+      <footer><p class="error" id="settings-error" role="alert"></p><button type="button" data-close>Cancel</button><button type="submit" class="solid">Save</button></footer>
     </form>
   </dialog>
   <script type="module" src="/app.js"></script>

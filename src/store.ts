@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** Small JSON files in ./data, readable only by you. */
@@ -16,9 +16,13 @@ export class Store {
     }
   }
 
-  write(name: string, value: unknown) {
+  exists(name: string) { return existsSync(join(this.dir, name)) }
+
+  /** With `sure`, waits until the data is really on disk. Used for the wallet and real trades. */
+  write(name: string, value: unknown, sure = false) {
     const file = join(this.dir, name)
-    writeFileSync(`${file}.tmp`, JSON.stringify(value), { mode: 0o600 })
+    const fd = openSync(`${file}.tmp`, 'w', 0o600)
+    try { writeFileSync(fd, JSON.stringify(value)); if (sure) fsyncSync(fd) } finally { closeSync(fd) }
     renameSync(`${file}.tmp`, file)
   }
 }

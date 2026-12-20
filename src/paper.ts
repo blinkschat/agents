@@ -1,5 +1,5 @@
 import { quoteBuy, quoteSell, type Pool } from './curve.ts'
-import type { Launch, Limits, Position, Trade } from './types.ts'
+import type { Account, Launch, Limits, Position, Trade } from './types.ts'
 
 export const START_ETH = 1
 /** Paper fills lose an extra 1% so results are not better than real ones would be. */
@@ -16,7 +16,7 @@ export interface PaperState {
 }
 
 /** A pretend account. Every limit is enforced here, in code, and no model can change it. */
-export class Paper {
+export class Paper implements Account {
   state: PaperState
   constructor(state?: PaperState) {
     this.state = state ?? { cash: START_ETH, positions: [], trades: [], day: '', dayStartEquity: START_ETH }

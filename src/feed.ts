@@ -1,4 +1,4 @@
-import type { Chain, RawLaunch } from './chain.ts'
+import type { Chain, RawLaunch, TransferLog } from './chain.ts'
 import { Ledger } from './ledger.ts'
 import type { Launch } from './types.ts'
 
@@ -49,9 +49,7 @@ export class Feed {
 
     const now = Date.now()
     const active = [...this.launches.values()].filter(l => held.has(l.token) || now - l.launchedAt < TRACK_MS)
-    let failed = 0
-    await pool(active, 4, async l => { try { await this.refresh(l, head) } catch { failed++ } })
-    if (active.length && failed === active.length) throw new Error('Could not refresh any token from the RPC')
+    await this.refresh(active, head)
 
     this.trim(held)
     this.block = Number(head)
@@ -73,16 +71,27 @@ export class Feed {
     })
   }
 
-  private async refresh(l: Launch, head: bigint) {
-    const entry = this.ledgers.get(l.token)
-    if (!entry) return
-    const [market, logs] = await Promise.all([
-      this.chain.pool(l.poolId),
-      head >= entry.next ? this.chain.transfers(l.token, entry.next, head) : [],
+  /** Tokens already caught up share one log request. New ones load their own history first. */
+  private async refresh(active: Launch[], head: bigint) {
+    const entries = active.flatMap(l => { const e = this.ledgers.get(l.token); return e ? [{ l, e }] : [] })
+    if (!entries.length) return
+    const ready = entries.filter(x => x.e.next > BigInt(x.l.block))
+    const fresh = entries.filter(x => x.e.next <= BigInt(x.l.block))
+    const from = ready.reduce((a, x) => x.e.next < a ? x.e.next : a, head + 1n)
+    const [markets, shared] = await Promise.all([
+      this.chain.pools(entries.map(x => x.l.poolId)),
+      this.chain.transfersOf(ready.map(x => x.l.token), from, head),
     ])
-    entry.ledger.apply(logs)
-    entry.next = head + 1n
-    Object.assign(l, market, entry.ledger.stats(), { updatedAt: Date.now() })
+    const done = ({ l, e }: typeof entries[number], logs: TransferLog[]) => {
+      const market = markets.get(l.poolId)
+      e.ledger.apply(logs.filter(t => t.block >= e.next))
+      if (head >= e.next) e.next = head + 1n
+      if (market) Object.assign(l, market, e.ledger.stats(), { updatedAt: Date.now() })
+    }
+    for (const x of ready) done(x, shared.get(x.l.token.toLowerCase()) ?? [])
+    let failed = 0
+    await pool(fresh, 4, async x => { try { done(x, await this.chain.transfers(x.l.token, x.e.next, head)) } catch { failed++ } })
+    if (markets.size === 0 || (failed && failed === entries.length)) throw new Error('Could not refresh any token from the RPC')
   }
 
   private trim(held: Set<string>) {
