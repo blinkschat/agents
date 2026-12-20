@@ -1,0 +1,38 @@
+# Secrets and wallets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+keystore/
+wallets/
+secrets/
+id_ed25519*
+id_rsa*
+
+# Local agent data
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+logs/
+*.log
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+__pycache__/
+.venv/
+
+# Editors, tools and system files
+.DS_Store
+.idea/
+.vscode/
+.claude/
