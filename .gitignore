@@ -27,6 +27,7 @@ build/
 .next/
 .turbo/
 coverage/
+.wrangler/
 *.tsbuildinfo
 __pycache__/
 .venv/
@@ -35,4 +36,3 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
-.claude/

@@ -1,0 +1,99 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e0f12); --side: light-dark(#f4f5f7, #15171b); --ink: light-dark(#101114, #f1f2f4);
+  --dim: light-dark(#5f6470, #9ba0ab); --line: light-dark(#e3e5ea, #272a31); --bubble: light-dark(#f0f1f4, #1d2026);
+  --up: light-dark(#087a43, #3ddc84); --down: light-dark(#c22f20, #ff8273); --warn: light-dark(#fff3d6, #3a2f12);
+  --scout: #4aa8ff; --analyst: #ffbd3d; --risk: #ff7a66; --trader: #35cf7f;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100dvh; display: grid; grid-template-columns: 248px minmax(0, 1fr) 312px; background: var(--bg); color: var(--ink); overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 7px 14px; min-height: 36px; }
+button:hover { background: var(--bubble); }
+.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--bg)); }
+:focus-visible { outline: 2px solid #4aa8ff; outline-offset: 2px; }
+h2 { font-size: 13px; font-weight: 600; color: var(--dim); }
+
+.side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px 12px; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.side h2 { padding: 20px 10px 6px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 18px; }
+.tag { font-size: 12px; margin-left: auto; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+#rooms { display: grid; gap: 2px; }
+#rooms button { border: 0; background: none; border-radius: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; }
+#rooms button[aria-current=page] { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 600; }
+.unread { min-width: 20px; text-align: center; font-size: 12px; background: var(--ink); color: var(--bg); border-radius: 99px; padding: 1px 6px; }
+#agents { list-style: none; padding: 0; display: grid; gap: 2px; }
+#agents li { display: flex; gap: 10px; align-items: center; padding: 6px 10px; }
+#agents small { display: block; color: var(--dim); font-size: 13px; }
+.wallet { margin-top: auto; border-radius: 16px; display: grid; text-align: left; gap: 2px; padding: 12px 14px; width: 100%; }
+.wallet b { white-space: nowrap; } .wallet small { display: block; color: var(--dim); } .wallet b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.gear { color: var(--dim); font-size: 13px; }
+.pnl { font-size: 13px; font-variant-numeric: tabular-nums; }
+.up { color: var(--up); } .down { color: var(--down); }
+
+.face { display: inline-block; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--c, light-dark(#e6e8ed, #f1f2f4)); }
+.face svg { width: 100%; height: 100%; display: block; }
+.face path { fill: none; stroke: #111; stroke-width: 2.7; stroke-linecap: round; }
+.face ellipse { fill: #111; display: none; }
+.face.awake path { display: none; }
+.face.awake ellipse { display: block; transform-origin: center; animation: look 3.2s infinite; }
+@keyframes look { 0%, 40% { transform: none; } 48% { transform: scaleY(.08); } 54%, 70% { transform: translateX(1.6px); } 80%, 100% { transform: translateX(-1.6px); } }
+.scout { --c: var(--scout); } .analyst { --c: var(--analyst); } .risk { --c: var(--risk); } .trader { --c: var(--trader); }
+
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.room { display: flex; align-items: baseline; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.room span { color: var(--dim); flex: 1; } #toggle-market { display: none; }
+.banner { background: var(--warn); padding: 9px 24px; font-size: 14px; }
+.chat { flex: 1; overflow-y: auto; padding: 20px 24px; min-height: 0; overflow-anchor: none; }
+#log { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+.day { text-align: center; color: var(--dim); font-size: 13px; }
+.msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 10px; }
+.msg .who { font-size: 13px; color: var(--dim); margin-bottom: 4px; } .msg .who b { color: var(--ink); }
+.bubble { background: var(--bubble); border-radius: 5px 18px 18px; padding: 9px 14px; width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px; }
+.chip { border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; color: inherit; text-decoration: none; }
+a.chip:hover { background: var(--bubble); }
+.chip.trade { color: var(--up); border-color: currentColor; } .chip.veto { color: var(--down); border-color: currentColor; }
+.empty { text-align: center; padding: 14vh 20px; color: var(--dim); display: grid; justify-items: center; gap: 12px; } .empty b { color: var(--ink); font-size: 18px; }
+.empty .face { width: 64px; height: 64px; }
+.jump { position: absolute; bottom: 92px; left: 50%; translate: -50%; box-shadow: 0 4px 16px #0002; }
+.dock { margin: 0 24px 20px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 99px; padding: 8px; background: var(--bg); box-shadow: 0 2px 12px #0000000d; }
+#dock-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dock-face { display: flex; }
+
+.market { border-left: 1px solid var(--line); overflow-y: auto; padding: 18px 16px; display: grid; align-content: start; gap: 26px; }
+.market h2 { margin-bottom: 8px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row > :nth-child(even) { text-align: right; } .row small { color: var(--dim); font-size: 13px; }
+.row small.down { color: var(--down); }
+.none { color: var(--dim); font-size: 14px; }
+
+dialog { margin: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; }
+dialog::backdrop { background: #0007; }
+dialog h1 { font-size: 20px; margin-bottom: 14px; }
+fieldset { border: 0; padding: 0; display: grid; gap: 12px; margin-bottom: 22px; } legend { font-weight: 600; margin-bottom: 10px; }
+fieldset.grid { grid-template-columns: 1fr 1fr; align-items: end; }
+label { display: grid; gap: 4px; font-size: 14px; color: var(--dim); }
+input, select { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 11px; width: 100%; font-size: 16px; }
+.note { font-size: 14px; color: var(--dim); } .error { color: var(--down); font-size: 14px; } #forget { justify-self: start; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .actions span { flex: 1; }
+
+@media (max-width: 1080px) {
+  body { grid-template-columns: 220px minmax(0, 1fr); }
+  #toggle-market { display: block; }
+  .market { display: none; position: fixed; inset: 0 0 0 auto; width: min(340px, 100vw); background: var(--bg); box-shadow: -8px 0 30px #0003; z-index: 2; padding-top: 70px; }
+  .market.open { display: grid; } .room:has([aria-expanded=true]) #toggle-market { position: fixed; right: 16px; top: 14px; z-index: 3; }
+}
+@media (max-width: 700px) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .side { padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 8px; overflow: visible; }
+  .side h2, #agents, .wallet .gear, .wallet small, .tag { display: none; }
+  .brand { padding: 0; } .wallet { grid-area: 1 / 2; display: flex; gap: 10px; margin: 0; padding: 6px 12px; border-radius: 99px; width: auto; align-items: center; } .wallet b { font-size: 14px; }
+  #rooms { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); } #rooms button { justify-content: center; gap: 6px; }
+  .room { padding: 8px 16px; align-items: center; } .room span { display: none; } .room b { flex: 1; }
+  .chat { padding: 16px; } .dock { margin: 0 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .face.awake ellipse { animation: none; } }

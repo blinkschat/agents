@@ -1,0 +1,99 @@
+import type { Chain, RawLaunch } from './chain.ts'
+import { Ledger } from './ledger.ts'
+import type { Launch } from './types.ts'
+
+const WEEK_BLOCKS = 4_800_000n
+const BACKFILL_BLOCKS = 60_000n // about two hours
+export const TRACK_MS = 2 * 60 * 60_000
+const KEEP = 80
+
+async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>) {
+  const queue = [...items]
+  await Promise.all(Array.from({ length: Math.min(size, queue.length) }, async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) await work(item)
+  }))
+}
+
+/** Watches Pons for launches and keeps their market and holder data fresh. */
+export class Feed {
+  launches = new Map<string, Launch>()
+  block = 0
+  lastSync = 0
+  error = ''
+  private ledgers = new Map<string, { ledger: Ledger; next: bigint }>()
+  private pending: RawLaunch[] = []
+  private failures = new Map<string, number>()
+  private next = 0n
+  private chain: Chain
+
+  constructor(chain: Chain) { this.chain = chain }
+
+  /** One pass: new launches first, then refresh whatever is young or held. */
+  async sync(held: Set<string>) {
+    const head = await this.chain.blockNumber()
+    if (this.next === 0n) this.next = head - BACKFILL_BLOCKS
+    if (head >= this.next) {
+      this.pending.push(...await this.chain.launches(this.next, head))
+      this.next = head + 1n
+    }
+
+    const fresh = this.pending
+    this.pending = []
+    await pool(fresh, 3, async raw => {
+      try { await this.add(raw, head) } catch {
+        const n = (this.failures.get(raw.token) ?? 0) + 1
+        this.failures.set(raw.token, n)
+        if (n < 4) this.pending.push(raw)
+      }
+    })
+
+    const now = Date.now()
+    const active = [...this.launches.values()].filter(l => held.has(l.token) || now - l.launchedAt < TRACK_MS)
+    let failed = 0
+    await pool(active, 4, async l => { try { await this.refresh(l, head) } catch { failed++ } })
+    if (active.length && failed === active.length) throw new Error('Could not refresh any token from the RPC')
+
+    this.trim(held)
+    this.block = Number(head)
+    this.lastSync = Date.now()
+  }
+
+  private async add(raw: RawLaunch, head: bigint) {
+    const from = head > WEEK_BLOCKS ? head - WEEK_BLOCKS : 0n
+    const [info, launchedAt, deployerLaunches] = await Promise.all([
+      this.chain.describe(raw), this.chain.blockTime(raw.block), this.chain.launchesBy(raw.deployer, from, head),
+    ])
+    this.ledgers.set(raw.token, { ledger: new Ledger(raw.deployer, info.hook, raw.block), next: raw.block })
+    this.launches.set(raw.token, {
+      token: raw.token, deployer: raw.deployer, hook: info.hook, poolId: info.poolId,
+      name: clean(info.name, 40), symbol: clean(info.symbol, 14) || 'UNNAMED',
+      block: Number(raw.block), launchedAt, openTick: raw.startTick,
+      tick: info.tick, liquidity: info.liquidity, hookFeeBps: info.hookFeeBps, creatorTaxBps: info.creatorTaxBps,
+      deployerLaunches, buys: 0, sells: 0, holders: 0, creatorShare: 0, topHolderShare: 0, topTenShare: 0, earlyShare: 0, updatedAt: 0,
+    })
+  }
+
+  private async refresh(l: Launch, head: bigint) {
+    const entry = this.ledgers.get(l.token)
+    if (!entry) return
+    const [market, logs] = await Promise.all([
+      this.chain.pool(l.poolId),
+      head >= entry.next ? this.chain.transfers(l.token, entry.next, head) : [],
+    ])
+    entry.ledger.apply(logs)
+    entry.next = head + 1n
+    Object.assign(l, market, entry.ledger.stats(), { updatedAt: Date.now() })
+  }
+
+  private trim(held: Set<string>) {
+    const old = [...this.launches.values()].sort((a, b) => b.launchedAt - a.launchedAt).slice(KEEP)
+    for (const l of old) if (!held.has(l.token)) { this.launches.delete(l.token); this.ledgers.delete(l.token) }
+  }
+
+  list() { return [...this.launches.values()].sort((a, b) => b.launchedAt - a.launchedAt) }
+}
+
+/** Names come from strangers. Keep plain printable text and cap the length. */
+export function clean(text: string, max: number) {
+  return text.replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '').replace(/[<>{}`\u2014]/g, '').trim().slice(0, max)
+}
