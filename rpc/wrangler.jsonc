@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   // UPSTREAM_RPC_URL holds a private key. Set it with: npx wrangler secret put UPSTREAM_RPC_URL --config rpc/wrangler.jsonc
-  "ratelimits": [{ "name": "LIMITER", "namespace_id": "4663", "simple": { "limit": 120, "period": 60 } }],
+  // One Durable Object per IP address counts its requests (120 a minute, set in worker.ts).
+  "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }],
   "routes": [{ "pattern": "rpc.blinks.chat", "custom_domain": true }]
 }

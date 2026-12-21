@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { encodeAbiParameters, encodeEventTopics, parseAbi, parseEther } from 'viem'
-import worker, { refuse } from '../rpc/worker.ts'
+import worker, { Gate, LIMIT, refuse } from '../rpc/worker.ts'
 import type { Chain } from '../src/chain.ts'
 import { DEFAULT_LIVE_LIMITS, defaults, merge } from '../src/config.ts'
 import { Live, type LiveEvent } from '../src/live.ts'
@@ -141,14 +141,21 @@ test('the shared RPC allows only what Blinks needs and never leaks its key', asy
   assert.ok(refuse({ method: 'debug_traceTransaction', params: [] })); assert.ok(refuse({ method: 'eth_getLogs', params: [{ fromBlock: '0x0', toBlock: '0x1' }] }))
   assert.ok(refuse({ method: 'eth_getLogs', params: [{ address: TOKEN, fromBlock: '0x0', toBlock: 'latest' }] }))
   const secret = 'not-a-real-key-123', real = globalThis.fetch
-  const env = (success = true) => ({ UPSTREAM_RPC_URL: `https://upstream.example/v2/${secret}`, LIMITER: { limit: async () => ({ success }) } })
-  const post = (body: string, e: Parameters<typeof worker.fetch>[1] = env()) => worker.fetch(new Request('https://rpc.blinks.chat', { method: 'POST', body }), e)
+  const gates = new Map<unknown, Gate>()
+  const GATE = { idFromName: (n: string) => n, get: (id: unknown) => { if (!gates.has(id)) gates.set(id, new Gate()); return gates.get(id)! } }
+  const env = () => ({ UPSTREAM_RPC_URL: `https://upstream.example/v2/${secret}`, GATE })
+  const post = (body: string, e: Parameters<typeof worker.fetch>[1] = env(), ip = '1.1.1.1') => worker.fetch(new Request('https://rpc.blinks.chat', { method: 'POST', body, headers: { 'cf-connecting-ip': ip } }), e)
   const call = '{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}'
   try {
     globalThis.fetch = async () => new Response('{"jsonrpc":"2.0","id":1,"result":"0x1237"}'); assert.match(await (await post(call)).text(), /0x1237/)
     globalThis.fetch = async () => new Response(`{"error":"bad key ${secret}"}`); const r = await post(call); assert.equal(r.status, 502); assert.ok(!(await r.text()).includes(secret))
     globalThis.fetch = async () => { throw new Error(`failed https://upstream.example/v2/${secret}`) }; assert.ok(!(await (await post(call)).text()).includes(secret))
-    assert.equal((await post(call, env(false))).status, 429); assert.equal((await post('nope')).status, 400)
-    assert.equal((await post(`[${Array(21).fill(call)}]`)).status, 400); assert.equal((await post(call, { LIMITER: env().LIMITER })).status, 503)
+    assert.equal((await post('nope')).status, 400)
+    globalThis.fetch = async () => new Response('{"jsonrpc":"2.0","id":1,"result":"0x1237"}')
+    for (let i = 0; i < LIMIT; i++) await post(call, env(), '2.2.2.2')
+    const over = await post(call, env(), '2.2.2.2'); assert.equal(over.status, 429); assert.ok(Number(over.headers.get('retry-after')) > 0)
+    assert.equal((await post(call, env(), '3.3.3.3')).status, 200)
+    const broken = { ...env(), GATE: { idFromName: () => 0, get: () => ({ fetch: async () => { throw new Error('down') } }) } }; assert.equal((await post(call, broken)).status, 503)
+    assert.equal((await post(`[${Array(21).fill(call)}]`)).status, 400); assert.equal((await post(call, { GATE })).status, 503)
   } finally { globalThis.fetch = real }
 })

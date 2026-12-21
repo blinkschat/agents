@@ -4,7 +4,26 @@
  */
 export interface Env {
   UPSTREAM_RPC_URL?: string
-  LIMITER: { limit(o: { key: string }): Promise<{ success: boolean }> }
+  GATE: { idFromName(name: string): unknown; get(id: unknown): { fetch(url: string): Promise<Response> } }
+}
+
+export const LIMIT = 120
+const WINDOW = 60_000
+
+/**
+ * Counts requests for one IP address. Each address gets its own Durable Object, which handles
+ * one request at a time, so the count is exact. Cloudflare's built-in rate limiter is only
+ * approximate and let hundreds of requests a minute through in testing.
+ */
+export class Gate {
+  private start = 0
+  private count = 0
+  async fetch(): Promise<Response> {
+    const now = Date.now()
+    if (now - this.start >= WINDOW) { this.start = now; this.count = 0 }
+    if (++this.count <= LIMIT) return new Response('ok')
+    return new Response(String(Math.max(1, Math.ceil((this.start + WINDOW - now) / 1000))), { status: 429 })
+  }
 }
 
 interface Call { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown }
@@ -44,8 +63,10 @@ export default {
     if (req.method !== 'POST') return json(405, fail(null, -32600, 'Use POST'))
     if (!env.UPSTREAM_RPC_URL) return json(503, fail(null, -32000, 'The Blinks RPC is not set up yet'))
 
-    const { success } = await env.LIMITER.limit({ key: req.headers.get('cf-connecting-ip') ?? 'unknown' })
-    if (!success) return json(429, fail(null, -32005, 'Too many requests. Wait a minute or use your own RPC'), { 'retry-after': '60' })
+    let gate: Response
+    try { gate = await env.GATE.get(env.GATE.idFromName(req.headers.get('cf-connecting-ip') ?? 'unknown')).fetch('https://gate/') }
+    catch { return json(503, fail(null, -32000, 'The Blinks RPC is busy. Try again shortly'), { 'retry-after': '5' }) }
+    if (gate.status === 429) return json(429, fail(null, -32005, 'Too many requests. Wait a minute or use your own RPC'), { 'retry-after': await gate.text() })
 
     if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json(413, fail(null, -32600, 'Request too large'))
     const text = await req.text()
@@ -62,17 +83,24 @@ export default {
 
     try {
       const res = await fetch(env.UPSTREAM_RPC_URL, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'error',
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'manual',
         body: JSON.stringify(calls.length === 1 && !Array.isArray(input) ? pick(calls[0]) : calls.map(pick)),
       })
+      if (!res.ok) console.error(`Upstream status ${res.status}`)
+      // Workers cannot refuse redirects outright, so a redirect is treated as a failure here.
+      if (res.status >= 300 && res.status < 400) return json(502, fail(null, -32000, 'Upstream error'))
       if (res.status === 429) return json(429, fail(null, -32005, 'The Blinks RPC is busy. Try again shortly'), { 'retry-after': '5' })
       const reply = await res.text()
       const secret = new URL(env.UPSTREAM_RPC_URL)
       const key = secret.pathname.split('/').pop() ?? ''
-      if (reply.includes(secret.host) || (key.length > 8 && reply.includes(key))) return json(502, fail(null, -32000, 'Upstream error'))
+      if (reply.includes(secret.host) || (key.length > 8 && reply.includes(key))) { console.error('Upstream reply named the upstream'); return json(502, fail(null, -32000, 'Upstream error')) }
       JSON.parse(reply)
       return new Response(reply, { status: res.ok ? 200 : 502, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
-    } catch { return json(502, fail(null, -32000, 'Upstream error')) }
+    } catch (e) {
+      // Only the error type, never the message, which could include the upstream address.
+      console.error(`Upstream failed: ${e instanceof Error ? e.name : typeof e}`)
+      return json(502, fail(null, -32000, 'Upstream error'))
+    }
   },
 }
 
