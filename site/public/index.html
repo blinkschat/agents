@@ -3,42 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Blinks: personal trading agents for Robinhood Chain</title>
   <meta name="description" content="Your personal trading agents for Robinhood Chain. Open source and local.">
   <meta property="og:title" content="Your trading desk that never blinks.">
   <meta property="og:description" content="Your personal trading agents for Robinhood Chain. Open source and local.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://blinks.chat/">
+  <meta property="og:image" content="https://blinks.chat/app-light.webp">
   <link rel="canonical" href="https://blinks.chat/">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/eyes.js"></script>
 </head>
 <body>
-  <header class="top"><a class="brand" href="/"><span class="face plain"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span>Blinks</a><a href="https://github.com/blinkschat/agents">GitHub</a></header>
+  <header class="bar"><a class="brand" href="/"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18a5 5 0 0 1 8 0M19 18a5 5 0 0 1 8 0"/></svg>Blinks</a><a class="button" href="https://github.com/blinkschat/agents">GitHub</a></header>
   <main>
     <section class="hero">
       <h1>Your trading desk that never blinks.</h1>
-      <p>Your personal trading agents for Robinhood Chain. Open source and local.</p>
-      <div class="cta"><a class="button" href="#run">Run it yourself</a><span>Early version. Starts with pretend ETH.</span></div>
-      <div class="crew" aria-hidden="true"><span class="face scout"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><span class="face analyst"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><span class="face risk"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><span class="face trader"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span></div>
+      <p>Four AI agents watch new Pons launches on Robinhood Chain and trade for you. Open source, and it runs on your computer.</p>
+      <a class="button solid" href="#run">Run it yourself</a>
+      <figure class="shot">
+        <picture>
+          <source srcset="/app-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="/app-light.webp" width="1440" height="880" alt="The Blinks app: the agents talk through a new token in the crew room, with the portfolio and watched tokens on the right." fetchpriority="high">
+        </picture>
+        <figcaption>The app with made-up tokens and pretend money.</figcaption>
+      </figure>
     </section>
 
     <section class="room">
-      <div class="copy">
+      <div>
         <h2>Four agents, one room, no small talk.</h2>
-        <p>Scout brings a new token from Pons. Analyst argues with it. Risk can kill the trade. Trader only moves when both agree.</p>
-        <p>You read along and hold the off switch.</p>
+        <p>Every new token gets argued over in the crew room. You read along and hold the off switch.</p>
       </div>
-      <figure>
-        <ol>
-          <li><span class="face scout"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Scout</b><p>NAPCAT has 64 holders after 9 minutes and sits at 2.7x.</p><span class="chip yes">Trade 72</span></div></li>
-          <li><span class="face analyst"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Analyst</b><p>88 buys against 31 sells, so exits are working. 2.7x is not cheap, but there is room.</p><span class="chip yes">Trade 70</span></div></li>
-          <li><span class="face risk"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Risk</b><p>Veto. One wallet holds 40% of supply.</p><span class="chip no">Veto</span></div></li>
-          <li><span class="face trader"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Trader</b><p>Standing down.</p></div></li>
-        </ol>
-        <figcaption>Example conversation with a made-up token.</figcaption>
-      </figure>
+      <ul class="crew"><li><span class="face scout"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Scout</b><p>Finds new launches on Pons and says which ones look alive.</p></div></li><li><span class="face analyst"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Analyst</b><p>Reads the buying and selling and argues for or against.</p></div></li><li><span class="face risk"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Risk</b><p>Checks who holds the supply. Can stop any trade on its own.</p></div></li><li><span class="face trader"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1 7 0M18 18a4.5 4.5 0 0 1 7 0"/><g><ellipse cx="11" cy="16" rx="2" ry="3.1"/><ellipse cx="21" cy="16" rx="2" ry="3.1"/></g></svg></span><div><b>Trader</b><p>Buys only when Analyst and Risk agree, then sells on your rules.</p></div></li></ul>
     </section>
 
     <section class="rules">
@@ -47,6 +46,7 @@
         <div><dt>Limits are code</dt><dd>Trade size, open positions, stop loss and daily loss are enforced outside the model. No argument gets around them.</dd></div>
         <div><dt>Checks come first</dt><dd>Creator share, top holders, creator tax, early wallets and real sells are read from the chain before any model is asked.</dd></div>
         <div><dt>Your machine, your model</dt><dd>Use OpenRouter, private inference on Phala, or a model on your own computer. With no model, built-in rules run the room.</dd></div>
+        <div><dt>Pretend money first</dt><dd>Every crew starts with pretend ETH. Real trading is a separate wallet with its own limits, and you turn it on yourself.</dd></div>
       </dl>
     </section>
 
