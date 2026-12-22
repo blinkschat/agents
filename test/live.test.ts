@@ -7,14 +7,16 @@ import { encodeAbiParameters, encodeEventTopics, parseAbi, parseEther } from 'vi
 import worker, { Gate, LIMIT, refuse } from '../rpc/worker.ts'
 import type { Chain } from '../src/chain.ts'
 import { DEFAULT_LIVE_LIMITS, defaults, merge } from '../src/config.ts'
+import { FEE, feeOf, rate, type Fee } from '../src/fee.ts'
 import { Live, type LiveEvent } from '../src/live.ts'
 import { Store } from '../src/store.ts'
-import { poolIdOf, ROUTER } from '../src/swap.ts'
+import { encodeSwap, poolIdOf, ROUTER } from '../src/swap.ts'
 import type { Launch } from '../src/types.ts'
 import { Wallet } from '../src/wallet.ts'
 
 type Hex = `0x${string}`
 const TOKEN = '0x1111111111111111111111111111111111111111', HOOK = '0x2222222222222222222222222222222222222222', OTHER = '0x3333333333333333333333333333333333333333'
+const BLINKS = '0x4444444444444444444444444444444444444444', PAY = '0x5555555555555555555555555555555555555555'
 const PASS = 'a test passphrase', lim = DEFAULT_LIVE_LIMITS, GAS = 100_000n * 20_000_000n
 const launch = (over: Partial<Launch> = {}) => ({ token: TOKEN, hook: HOOK, poolId: poolIdOf(TOKEN, HOOK), symbol: 'TEST', ...over }) as Launch
 const dirs: string[] = []
@@ -23,7 +25,7 @@ const folder = () => { const d = mkdtempSync(join(tmpdir(), 'blinks-')); dirs.pu
 
 /** A tiny pretend chain: 1 ETH buys 1000 tokens, and it can fail in chosen ways. */
 function fakeChain() {
-  const s = { eth: parseEther('0.1'), tokens: 0n, nonce: 0, sent: [] as Hex[], receipts: new Map<Hex, unknown>(), confirm: true, revert: false, onSend: () => {}, rate: 1000n, impact: 0n, history: new Map<bigint, bigint>(), block: 10n, owner: '' as Hex, allowance: 2n ** 159n }
+  const s = { eth: parseEther('0.1'), tokens: 0n, nonce: 0, sent: [] as Hex[], receipts: new Map<Hex, unknown>(), confirm: true, revert: false, onSend: () => {}, rate: 1000n, impact: 0n, fee: 0n, paid: 0n, blinks: 0n, blinksDown: false, history: new Map<bigint, bigint>(), block: 10n, owner: '' as Hex, allowance: 2n ** 159n }
   const abi = parseAbi(['event Transfer(address indexed from, address indexed to, uint256 value)'])
   const log = (from: Hex, to: Hex, value: bigint) => ({ address: TOKEN, data: encodeAbiParameters([{ type: 'uint256' }], [value]), topics: encodeEventTopics({ abi, eventName: 'Transfer', args: { from, to } }), logIndex: 0 })
   const mine = async (signed: Hex) => {
@@ -33,7 +35,7 @@ function fakeChain() {
     s.history.set(s.block, s.eth); s.block++; s.nonce++; s.eth -= GAS
     const logs: unknown[] = []
     if (!s.revert && tx.to?.toLowerCase() === ROUTER.toLowerCase()) {
-      if (tx.value) { const out = tx.value * s.rate; s.eth -= tx.value; s.tokens += out; logs.push(log(OTHER, s.owner, out)) } else { const n = s.tokens; s.tokens = 0n; s.eth += n / s.rate; logs.push(log(s.owner, OTHER, n)) }
+      if (tx.value) { const cut = tx.value * s.fee / 10_000n, out = (tx.value - cut) * s.rate; s.paid += cut; s.eth -= tx.value; s.tokens += out; logs.push(log(OTHER, s.owner, out)) } else { const n = s.tokens; s.tokens = 0n; const cut = n / s.rate * s.fee / 10_000n; s.paid += cut; s.eth += n / s.rate - cut; logs.push(log(s.owner, OTHER, n)) }
     }
     s.history.set(s.block, s.eth)
     s.receipts.set(hash, { status: s.revert ? 'reverted' : 'success', logs, gasUsed: 100_000n, effectiveGasPrice: 20_000_000n, blockNumber: s.block })
@@ -42,7 +44,7 @@ function fakeChain() {
     getBalance: async (o: { blockNumber?: bigint }) => o.blockNumber === undefined ? s.eth : s.history.get(o.blockNumber)!,
     getChainId: async () => 4663, getBlock: async () => ({ baseFeePerGas: 20_000_000n }), estimateGas: async () => 100_000n, getTransactionCount: async () => s.nonce,
     simulateContract: async (o: { args: [{ zeroForOne: boolean; exactAmount: bigint }] }) => { const { zeroForOne: buy, exactAmount: n } = o.args[0]; return { result: [buy ? n * s.rate * (n > parseEther('0.001') ? 100n - s.impact : 100n) / 100n : n / s.rate] } },
-    readContract: async (o: { functionName: string; args: unknown[] }) => o.functionName === 'balanceOf' ? s.tokens : o.args.length === 3 ? [s.allowance, 2 ** 40, 0] : s.allowance,
+    readContract: async (o: { address: string; functionName: string; args: unknown[] }) => o.address === BLINKS ? (() => { if (s.blinksDown) throw new Error('down'); return s.blinks })() : o.functionName === 'balanceOf' ? s.tokens : o.args.length === 3 ? [s.allowance, 2 ** 40, 0] : s.allowance,
     sendRawTransaction: async ({ serializedTransaction: t }: { serializedTransaction: Hex }) => { s.sent.push(t); s.onSend(); if (s.confirm) await mine(t) },
     getTransactionReceipt: async ({ hash }: { hash: Hex }) => { const r = s.receipts.get(hash); if (!r) throw new Error('not found'); return r },
   }
@@ -50,12 +52,12 @@ function fakeChain() {
 }
 
 const base = folder(), first = new Wallet(new Store(base)); await first.create(PASS)
-async function setup() {
+async function setup(fee: Fee = { ...FEE, wallet: '', token: '' }) {
   const dir = folder(), store = new Store(dir), wallet = new Wallet(store), f = fakeChain(), events: LiveEvent[] = []
   store.write('wallet.json', JSON.parse(readFileSync(join(base, 'wallet.json'), 'utf8')))
   wallet.account = first.account
   f.s.owner = first.account!.address
-  const live = new Live(f.chain, wallet, store, e => events.push(e))
+  const live = new Live(f.chain, wallet, store, e => events.push(e), fee)
   live.setEnabled(true); await live.mark()
   return { ...f, dir, store, wallet, live, events }
 }
@@ -80,6 +82,32 @@ test('a real buy and sell are booked from what the chain reports, gas included',
   assert.equal(live.state.positions.length, 0); assert.equal(live.state.pending, null)
   assert.ok(Math.abs(t!.pnlEth! - Number(s.eth - start) / 1e18) < 1e-12)
   assert.deepEqual(events.map(e => e.type), ['buy', 'sell'])
+})
+
+test('holders pay less, by tier, and nothing is charged until a fee wallet is set', () => {
+  const f: Fee = { ...FEE, wallet: PAY, token: BLINKS }, [a, b, c] = f.tiers
+  assert.deepEqual([0, a.hold - 1, a.hold, b.hold - 1, b.hold, c.hold - 1, c.hold, c.hold * 9].map(n => rate(f, n).bps), [100, 100, 90, 90, 70, 70, 50, 50])
+  assert.equal(rate({ ...f, token: '' }, c.hold).bps, 100); assert.equal(rate({ ...f, wallet: '' }, 0).bps, 0)
+  assert.equal(encodeSwap(TOKEN, HOOK, true, 100n, 1n, 9n, { bps: 100, wallet: '' }), encodeSwap(TOKEN, HOOK, true, 100n, 1n, 9n))
+})
+
+test('the fee is paid in ETH on both sides, and the books match the wallet exactly', async () => {
+  const { live, s } = await setup({ ...FEE, wallet: PAY, token: BLINKS }), start = s.eth
+  s.blinks = parseEther(String(FEE.tiers[1].hold)); s.fee = 70n; await live.mark()
+  const buy = await live.buy(launch(), lim, 'x'), spend = parseEther('0.003')
+  assert.equal(buy!.eth, 0.003); assert.equal(buy!.feeEth, Number(feeOf(spend, 70)) / 1e18)
+  assert.equal(live.state.positions[0].raw, ((spend - feeOf(spend, 70)) * 1000n).toString())
+  await live.mark(); assert.ok(Math.abs(live.state.positions[0].valueEth - 0.003 * .993 ** 2) < 1e-12, 'shown value is after the exit fee')
+  const sell = await live.sell(TOKEN, 'x', lim)
+  assert.ok(Math.abs(sell!.pnlEth! - Number(s.eth - start) / 1e18) < 1e-12)
+  assert.ok(Math.abs(buy!.feeEth! + sell!.feeEth! - Number(s.paid) / 1e18) < 1e-12)
+})
+
+test('a failed holder check keeps the last discount and never holds up an exit', async () => {
+  const { live, s } = await setup({ ...FEE, wallet: PAY, token: BLINKS })
+  s.blinks = parseEther(String(FEE.tiers[2].hold)); s.fee = 50n; await live.mark(); await live.buy(launch(), lim, 'x')
+  s.blinksDown = true; await live.mark(); assert.equal(live.rate.bps, 50)
+  await live.sell(TOKEN, 'x', lim); assert.equal(live.state.positions.length, 0)
 })
 
 test('every trade is on disk before it is sent', async () => {

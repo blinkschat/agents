@@ -49,7 +49,7 @@ Open http://localhost:4663. Without a model, the agents use simple built-in rule
 4. Scout, Analyst and Risk give opinions. Analyst and Risk must both agree.
 5. Trader buys if every limit allows it, then exits on take profit, stop loss or time.
 
-Paper fills use the real pool price and fees plus an extra 1% cost. They cannot show how your own trade would move other traders, so expect real results to be worse.
+Paper fills use the real pool price and fees plus 1%, the same as the full Blinks fee. They cannot show how your own trade would move other traders, so expect real results to be worse.
 
 ## Real trading
 
@@ -63,9 +63,22 @@ Good to know:
 - The daily loss limit stops new buys. Prices can fall faster than a stop loss can sell, so you can lose more than any limit suggests.
 - Exits only work while Blinks is running and the wallet is unlocked. After a restart, unlock it again.
 - If an exit fails, Blinks tries again and accepts more slippage each time, up to 30%.
-- Trades go straight through Uniswap v4. Blinks adds no fee. Pons charges 1%, plus any creator tax.
+- Trades go through Uniswap v4. Blinks takes a 1% fee on each real buy and sell, in ETH, inside the same transaction. Pons charges its own 1%, plus any creator tax.
 - To withdraw, open **Back up or withdraw**, show the private key and import the wallet into an app such as MetaMask. Agents have no way to withdraw.
 - Do not run two copies of Blinks with the same wallet.
+
+## $BLINKS
+
+Holding $BLINKS in your trading wallet lowers the Blinks fee. The app checks the balance and applies the discount by itself.
+
+| $BLINKS held | Discount | Fee on each buy and sell |
+| --- | --- | --- |
+| None | None | 1% |
+| 1,000,000 | 10% | 0.9% |
+| 5,000,000 | 30% | 0.7% |
+| 10,000,000 | 50% | 0.5% |
+
+It is not needed to use Blinks, gives no ownership or share of the fees, and can lose all of its value. The agents never trade it. The fee and tiers are set in `src/fee.ts`.
 
 ## Models
 

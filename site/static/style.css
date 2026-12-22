@@ -141,6 +141,13 @@ input[type=range] { width: 100%; accent-color: var(--ink); height: 28px; display
 .verdict.idle { background: var(--soft); color: var(--ink); }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; } .pick button { font: 550 16px Geist, sans-serif; color: var(--ink); background: var(--soft); border: 0; border-radius: 99px; padding: 11px 18px; cursor: pointer; } .pick button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 
+/* The fee at each $BLINKS tier */
+.tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 44px; border-radius: 28px; overflow: hidden; color: var(--dark); } .tiers + .actions { margin-top: 24px; }
+.tiers li { padding: clamp(18px, 2.4vw, 32px); min-height: 380px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; } .tiers .idle { background: var(--soft); color: var(--ink); }
+.tiers .eyes { width: 62%; } .tiers li:nth-child(2) ellipse { animation-delay: -2s; } .tiers li:nth-child(3) ellipse { animation-delay: -3.4s; } .tiers li:nth-child(4) ellipse { animation-delay: -4.4s; }
+.tiers b { display: block; margin-top: 18px; font-size: 1.3rem; font-weight: 620; letter-spacing: -.025em; } .tiers small { font-size: 16px; } .tiers .big { font-size: clamp(2.8rem, 5.6vw, 5rem); }
+.soon { background: var(--panel); border-radius: 28px; padding: clamp(24px, 3vw, 36px); color: var(--dim); } .soon b { display: block; color: var(--ink); font-size: 1.3rem; font-weight: 620; letter-spacing: -.025em; margin-bottom: 8px; }
+
 /* The four agents, stacking as you scroll */
 .stack { display: grid; gap: 16px; margin-top: 44px; }
 .card { border-radius: 28px; color: var(--dark); padding: clamp(24px, 4.4vw, 60px); min-height: 460px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 6vw, 96px); align-items: center; position: sticky; top: 88px; }
@@ -181,7 +188,7 @@ footer { margin-top: var(--gap); } .foot { display: grid; grid-template-columns:
 
 /* Sections rise into place as they are reached. Without support, they are simply there. */
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
-  .frame, .tile, .facts li, .path li, .steps > li, .points > div, .demo, .honest { animation: rise both ease-out; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  .frame, .tile, .tiers, .facts li, .path li, .steps > li, .points > div, .demo, .honest { animation: rise both ease-out; animation-timeline: view(); animation-range: entry 0% entry 45%; }
   @keyframes rise { from { opacity: .2; translate: 0 44px; } }
 } }
 @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } *, ::before, ::after { animation: none !important; transition: none !important; } }
@@ -195,7 +202,7 @@ footer { margin-top: var(--gap); } .foot { display: grid; grid-template-columns:
 }
 @media (max-width: 640px) {
   .tile, .tile.w4, .tile.w3 { grid-column: 1 / -1; min-height: 300px; } .points { grid-template-columns: 1fr; } .honest ul { columns: 1; } .foot nav { grid-template-columns: 1fr 1fr; }
-  .facts li { grid-template-columns: 92px 1fr; padding-block: 14px; } .quad > span { min-height: 120px; } .verdict { min-height: 340px; }
+  .facts li { grid-template-columns: 92px 1fr; padding-block: 14px; } .quad > span { min-height: 120px; } .tiers { grid-template-columns: 1fr 1fr; } .tiers li { min-height: 240px; } .verdict { min-height: 340px; }
   .frame { padding: 0; background: none; } .frame .app { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); } .frame .app picture { display: block; height: 100%; } .frame .app img { width: auto; max-width: none; height: 100%; border: 0; translate: -17% 0; }
   .stage { height: 270px; } .stage .who { position: static; width: 24.5%; } .say, .who:nth-child(n+3) .say { left: 0; right: auto; bottom: 118px; border-radius: 22px; } .stage { display: flex; }
   .code pre, .start .code pre { padding: 60px 20px 22px; }

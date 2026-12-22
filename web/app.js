@@ -165,7 +165,7 @@ function drawTrades() {
   const nodes = !list.length ? [el('div', 'nothing', el('h2', '', 'No trades yet'), el('p', '', 'Analyst and Risk both have to agree before Trader buys.'))] : [
     el('div', 'sums', el('p', '', el('b', tone(total), closed.length ? money(total, true) : money(0)), 'Result'), el('p', '', el('b', '', String(closed.length)), 'Closed'), el('p', '', el('b', '', String(closed.filter(t => t.pnlEth > 0).length)), 'Won')),
     el('table', '', el('thead', '', head), el('tbody', '', ...list.map(t => el('tr', '',
-      el('td', '', button('text', () => openToken(t.token), t.symbol), el('small', '', t.side === 'buy' ? 'Buy' : 'Sell')), el('td', 'num', money(t.eth)),
+      el('td', '', button('text', () => openToken(t.token), t.symbol), el('small', '', t.side === 'buy' ? 'Buy' : 'Sell')), el('td', 'num', money(t.eth), t.feeEth > 0 && el('small', '', `Fee ${money(t.feeEth)}`)),
       el('td', `num ${t.side === 'sell' ? tone(t.pnlEth) : ''}`, t.side === 'sell' ? money(t.pnlEth, true) : ''), el('td', 'why', t.reason), el('td', 'num', clock(t.at), el('small', '', new Date(t.at).toLocaleDateString([], { month: 'short', day: 'numeric' })))))))]
   const sig = JSON.stringify([real, both, state.ethUsd, list.length, list[0]?.at])
   if ($('trades').dataset.sig === sig) return
@@ -291,7 +291,7 @@ function drawWallet() {
   const [title, text, go] = {
     none: ['Make a trading wallet', 'It is new, separate from your main wallet, and lives only on this computer. Your passphrase locks it.', 'Make wallet'],
     empty: ['Send it some ETH', `Use Robinhood Chain, and only what you can afford to lose. ${need} ETH${state.ethUsd ? ` (about ${money(need)})` : ''} covers one trade. This page notices when it arrives.`, ''],
-    ready: [`${money(live.cash)} ready`, 'Real trading is off. Turn it on and the crew can spend this without asking you.', 'Turn on real trading'],
+    ready: [`${money(live.cash)} ready`, `Real trading is off. Turn it on and the crew can spend this without asking you.${live.fee.on ? ` Blinks takes ${feePct(live.fee.bps)} of each buy and each sell.` : ''}`, 'Turn on real trading'],
     on: [`${money(live.cash)}, trading`, live.cash < need + 0.0005 ? 'That is too little for another buy. Add ETH on Robinhood Chain, or lower the amount in Settings.' : `The crew may spend up to ${need} ETH${state.ethUsd ? ` (about ${money(need)})` : ''} per token. Keep Blinks open, or nobody can sell.`, ''],
     locked: ['Unlock your wallet', live.positions.length ? 'You hold real tokens. Your sell rules only work while it is unlocked.' : 'Real trading continues once it is unlocked.', 'Unlock'],
   }[step]
@@ -302,10 +302,31 @@ function drawWallet() {
   $('agree-field').querySelector('span').textContent = step === 'none' ? 'I wrote the passphrase down. Nobody can recover it for me.' : 'I understand I could lose all of it.'
   $('wallet-more').hidden = !live.enabled && !live.unlocked; $('live-off').hidden = !live.enabled; $('lock').hidden = !live.unlocked
   $('backup').hidden = step === 'none'
+  drawFee()
+}
+const feePct = bps => `${bps / 100}%`
+const whole = n => Math.floor(n).toLocaleString('en-US')
+/** The swap fee this wallet pays, and what the next $BLINKS discount needs. */
+function drawFee() {
+  const { fee } = state.live, box = $('fee'), next = fee.tiers.find(t => t.off > fee.off)
+  box.hidden = !fee.on || !state.live.address
+  if (box.hidden) return
+  const rows = [['Each buy and each sell', feePct(fee.bps)]]
+  if (fee.token) {
+    if (fee.off) rows.push(['Holder discount', `${fee.off}% off ${feePct(fee.full)}`])
+    rows.push(['$BLINKS in this wallet', whole(fee.held)])
+    if (next) rows.push([`Needed for ${next.off}% off`, whole(next.hold)])
+  }
+  const sig = JSON.stringify(rows)
+  if (box.dataset.sig === sig) return
+  box.dataset.sig = sig
+  box.querySelector('summary').textContent = `Blinks fee: ${feePct(fee.bps)}`
+  box.querySelector('dl').replaceChildren(...rows.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))))
+  box.querySelector('p').textContent = `Taken in ETH inside each real trade. A trade that fails pays no fee, only gas.${fee.token ? ' Only $BLINKS held in this trading wallet counts.' : ''}`
 }
 function clearWallet() {
   for (const id of ['passphrase', 'repeat', 'reveal-pass']) $(id).value = ''
-  $('agree').checked = false; $('key').textContent = ''; $('key').hidden = true; $('backup').open = false
+  $('agree').checked = false; $('key').textContent = ''; $('key').hidden = true; $('backup').open = $('fee').open = false
   $('wallet-error').textContent = $('reveal-error').textContent = ''
 }
 async function busy(button, where, work) {

@@ -1,5 +1,6 @@
 import { encodeFunctionData, formatEther, keccak256, parseAbiItem, parseEther, parseEventLogs, type TransactionReceipt } from 'viem'
 import { CHAIN_ID, type Chain } from './chain.ts'
+import { FEE, feeOf, rate, type Fee } from './fee.ts'
 import { encodeSwap, erc20Abi, PERMIT2, permit2Abi, poolIdOf, poolKey, QUOTER, quoterAbi, ROUTER } from './swap.ts'
 import type { Store } from './store.ts'
 import type { Account, Launch, Limits, Position, Trade } from './types.ts'
@@ -20,6 +21,7 @@ interface Pending {
   eth: string
   raw: string
   reason: string
+  feeBps?: number
 }
 interface LiveState { enabled: boolean; positions: LivePosition[]; trades: Trade[]; pending: Pending | null }
 
@@ -42,14 +44,17 @@ export type LiveEvent = { type: 'buy' | 'sell'; trade: Trade } | { type: 'note';
 export class Live implements Account {
   state: LiveState
   balance = 0n
+  /** Whole $BLINKS in the trading wallet, as last read from the chain. */
+  blinks = 0
+  readonly fee: Fee
   private chain: Chain
   private wallet: Wallet
   private store: Store
   private emit: (e: LiveEvent) => void
   private busy: Promise<unknown> = Promise.resolve()
 
-  constructor(chain: Chain, wallet: Wallet, store: Store, emit: (e: LiveEvent) => void) {
-    this.chain = chain; this.wallet = wallet; this.store = store; this.emit = emit
+  constructor(chain: Chain, wallet: Wallet, store: Store, emit: (e: LiveEvent) => void, fee: Fee = FEE) {
+    this.fee = fee; this.chain = chain; this.wallet = wallet; this.store = store; this.emit = emit
     this.state = store.read<LiveState>(FILE) ?? { enabled: false, positions: [], trades: [], pending: null }
   }
 
@@ -89,17 +94,23 @@ export class Live implements Account {
     return result[0]
   }
 
-  /** Refreshes the balance and what each position would really sell for, after all fees. */
+  get rate() { return rate(this.fee, this.blinks) }
+
+  /** Refreshes the balance, the holder discount and what each position would really sell for, after all fees. */
   async mark() {
     const address = this.wallet.address as Hex | ''
     if (!address) return
     const positions = [...this.state.positions]
-    const [balance, values] = await Promise.all([
+    const { token } = this.fee
+    const [balance, blinks, values] = await Promise.all([
       this.chain.client.getBalance({ address }),
+      // If this read fails the last known discount stays, so it can never hold up an exit.
+      token ? this.chain.client.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [address] }).then(eth, () => this.blinks) : 0,
       Promise.all(positions.map(p => this.quote(p.token, p.hook, false, BigInt(p.raw)).catch(e => { if (reverted(e)) return 0n; throw e }))),
     ])
-    this.balance = balance
-    positions.forEach((p, i) => { p.valueEth = eth(values[i]) })
+    this.balance = balance; this.blinks = blinks
+    const { bps } = this.rate
+    positions.forEach((p, i) => { p.valueEth = eth(values[i] - feeOf(values[i], bps)) })
   }
 
   exits(lim: Limits, now = Date.now()) {
@@ -120,15 +131,16 @@ export class Live implements Account {
       const why = this.blocked(l, lim)
       if (why) throw new Error(why)
       const amount = parseEther(String(lim.maxTradeEth))
+      const fee = { bps: this.rate.bps, wallet: this.fee.wallet }, swapped = amount - feeOf(amount, fee.bps)
       // A tiny quote gives the current price with the same fees, so the gap between the two is price impact.
-      const probe = amount / 1000n
-      const [out, small] = await Promise.all([this.quote(l.token, l.hook, true, amount), this.quote(l.token, l.hook, true, probe)])
+      const probe = swapped / 1000n
+      const [out, small] = await Promise.all([this.quote(l.token, l.hook, true, swapped), this.quote(l.token, l.hook, true, probe)])
       if (out <= 0n || small <= 0n) throw new Error('No price available')
       const impact = (1 - Number(out) / (Number(small) * 1000)) * 100
       if (impact > lim.maxImpactPct) throw new Error(`Price impact ${impact.toFixed(1)}% is above the ${lim.maxImpactPct}% limit`)
       const deadline = Math.floor(Date.now() / 1000) + DEADLINE_S
-      const data = encodeSwap(l.token, l.hook, true, amount, less(out, lim.slippagePct), BigInt(deadline))
-      const trade = await this.send({ kind: 'buy', token: l.token, symbol: l.symbol, hook: l.hook, eth: amount.toString(), raw: '0', reason, deadline }, ROUTER, data, amount)
+      const data = encodeSwap(l.token, l.hook, true, amount, less(out, lim.slippagePct), BigInt(deadline), fee)
+      const trade = await this.send({ kind: 'buy', token: l.token, symbol: l.symbol, hook: l.hook, eth: amount.toString(), raw: '0', reason, deadline, feeBps: fee.bps }, ROUTER, data, amount)
       // Approve now so a later exit needs one transaction instead of three. The exit checks again anyway.
       const p = this.state.positions.find(x => x.token === l.token)
       if (p) await this.approve(p, BigInt(p.raw), lim).catch(e => console.error('Approval will be retried at exit:', short(e)))
@@ -152,12 +164,13 @@ export class Live implements Account {
           return null
         }
         await this.approve(p, amount, lim)
-        const out = await this.quote(p.token, p.hook, false, amount)
+        const gross = await this.quote(p.token, p.hook, false, amount)
+        const fee = { bps: this.rate.bps, wallet: this.fee.wallet }, out = gross - feeOf(gross, fee.bps)
         // Each failed exit accepts a little more slippage, up to a ceiling. Getting out matters more than the last percent.
         const slip = Math.min(Math.max(MAX_SLIPPAGE, lim.slippagePct), lim.slippagePct * 2 ** p.fails)
         const deadline = Math.floor(Date.now() / 1000) + DEADLINE_S
-        const data = encodeSwap(p.token, p.hook, false, amount, less(out, slip), BigInt(deadline))
-        const trade = await this.send({ kind: 'sell', token: p.token, symbol: p.symbol, hook: p.hook, eth: '0', raw: amount.toString(), reason, deadline }, ROUTER, data, 0n)
+        const data = encodeSwap(p.token, p.hook, false, amount, less(out, slip), BigInt(deadline), fee)
+        const trade = await this.send({ kind: 'sell', token: p.token, symbol: p.symbol, hook: p.hook, eth: '0', raw: amount.toString(), reason, deadline, feeBps: fee.bps }, ROUTER, data, 0n)
         return trade
       } catch (e) {
         if (!this.state.pending) this.failedExit(p, short(e))
@@ -272,7 +285,7 @@ export class Live implements Account {
       const raw = sum('to') - sum('from')
       const costEth = eth(BigInt(p.eth) + gasEth)
       this.state.positions.push({ token: p.token, symbol: p.symbol, hook: p.hook, raw: raw.toString(), tokens: eth(raw), costEth, valueEth: eth(BigInt(p.eth)), openedAt: Date.now(), fails: 0, retryAt: 0 })
-      trade = { ...base, side: 'buy', tokens: eth(raw), eth: eth(BigInt(p.eth)) }
+      trade = { ...base, side: 'buy', tokens: eth(raw), eth: eth(BigInt(p.eth)), feeEth: eth(feeOf(BigInt(p.eth), p.feeBps ?? 0)) }
     } else {
       // Read the received ETH from the balance change in that block, adding back the gas it paid.
       const at = (blockNumber: bigint) => c.getBalance({ address: this.wallet.address as Hex, blockNumber })
@@ -291,7 +304,7 @@ export class Live implements Account {
       const cost = (position?.costEth ?? 0) * Math.min(1, share)
       if (position && left > 0n) { position.raw = left.toString(); position.tokens = eth(left); position.costEth -= cost }
       else this.state.positions = this.state.positions.filter(x => x !== position)
-      trade = { ...base, side: 'sell', tokens: eth(raw), eth: eth(got), pnlEth: eth(got - gasEth) - cost }
+      trade = { ...base, side: 'sell', tokens: eth(raw), eth: eth(got), pnlEth: eth(got - gasEth) - cost, feeEth: eth(got) * (p.feeBps ?? 0) / (10_000 - (p.feeBps ?? 0)) }
     }
     this.record(trade)
     this.state.pending = null

@@ -108,11 +108,21 @@ demo('#exits', (f, box) => {
   else outcome(box, 'idle', 'Keep holding.', 'No exit rule has been reached yet.')
 })
 
-// Fees both ways (Pons 1% plus creator tax) and the extra 1% that pretend fills lose each way. Price impact is left out.
+// Fees both ways: Pons 1% plus creator tax, and 1% for the full Blinks fee. Price impact is left out.
 demo('#costs', (f, box) => {
   const tax = val(f, 'tax'), keep = (1 - (1 + tax) / 100) * .99
   out(f, 'tax', `${tax}%`)
   outcome(box, 'analyst', `+${((1 / keep ** 2 - 1) * 100).toFixed(1)}% to break even`, 'How far the price must rise before a pretend trade stops losing money, before price impact.')
+})
+
+// The fee for a $BLINKS holder. The numbers come from src/fee.ts through the page.
+demo('#holder', (f, box) => {
+  const { bps, tiers } = JSON.parse(f.dataset.fee), held = val(f, 'held'), size = val(f, 'size')
+  const off = tiers.reduce((best, t) => held >= t.hold ? t.off : best, 0), next = tiers.find(t => held < t.hold), pay = bps * (100 - off) / 100
+  const eth = n => `${+n.toFixed(6)} ETH`
+  out(f, 'held', held.toLocaleString('en-US')); out(f, 'size', `${size} ETH`)
+  outcome(box, ['idle', 'scout', 'analyst', 'trader'][tiers.filter(t => held >= t.hold).length], `${pay / 100}% fee.`,
+    `${eth(size * pay / 10_000)} on this trade${off ? ` instead of ${eth(size * bps / 10_000)}` : ''}. ${next ? `${(next.hold - held).toLocaleString('en-US')} more $BLINKS for ${next.off}% off.` : 'This is the lowest fee.'}`)
 })
 
 // Models: where the thinking happens.

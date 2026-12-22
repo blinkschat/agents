@@ -2,7 +2,7 @@ import { quoteBuy, quoteSell, type Pool } from './curve.ts'
 import type { Account, Launch, Limits, Position, Trade } from './types.ts'
 
 export const START_ETH = 1
-/** Paper fills lose an extra 1% so results are not better than real ones would be. */
+/** Paper fills lose an extra 1% each way, the same as the full Blinks fee on real trades. */
 const HAIRCUT = 0.99
 
 export const poolOf = (l: Launch): Pool => ({ tick: l.tick, openTick: l.openTick, liquidity: l.liquidity, feeBps: l.hookFeeBps + l.creatorTaxBps })

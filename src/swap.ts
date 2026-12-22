@@ -1,4 +1,5 @@
 import { encodeAbiParameters, encodeFunctionData, encodePacked, keccak256, parseAbi, zeroAddress } from 'viem'
+import { feeOf } from './fee.ts'
 
 type Hex = `0x${string}`
 export const ROUTER = '0x8876789976dEcBfCbBbe364623C63652db8C0904'
@@ -20,19 +21,30 @@ export const poolKey = (token: Hex, hook: Hex) => ({ currency0: zeroAddress as H
 const KEY = { type: 'tuple', components: [{ name: 'currency0', type: 'address' }, { name: 'currency1', type: 'address' }, { name: 'fee', type: 'uint24' }, { name: 'tickSpacing', type: 'int24' }, { name: 'hooks', type: 'address' }] } as const
 export const poolIdOf = (token: Hex, hook: Hex) => keccak256(encodeAbiParameters([KEY], [poolKey(token, hook)]))
 
-const V4_SWAP = 0x10, SWAP_EXACT_IN_SINGLE = 0x06, SETTLE_ALL = 0x0c, TAKE_ALL = 0x0f
+const bytes = (n: number[]) => encodePacked(n.map(() => 'uint8'), n)
+const TRANSFER = 0x05, V4_SWAP = 0x10, SWAP_EXACT_IN_SINGLE = 0x06, SETTLE_ALL = 0x0c, TAKE_ALL = 0x0f, TAKE_PORTION = 0x10
 
-/** One exact-input swap through the Uniswap Universal Router. Reverts if it would return less than minOut. */
-export function encodeSwap(token: Hex, hook: Hex, buy: boolean, amountIn: bigint, minOut: bigint, deadline: bigint): Hex {
+/**
+ * One exact-input swap through the Uniswap Universal Router. Reverts if it would return less than minOut.
+ * The fee is always ETH: a buy sends it before swapping the rest, and a sell takes it from the ETH received,
+ * so minOut is what the trader gets after the fee.
+ */
+export function encodeSwap(token: Hex, hook: Hex, buy: boolean, amount: bigint, minOut: bigint, deadline: bigint, fee: { bps: number; wallet: Hex | '' } = { bps: 0, wallet: '' }): Hex {
+  const to3 = [{ type: 'address' }, { type: 'address' }, { type: 'uint256' }] as const
+  const cut = fee.wallet && fee.bps > 0 ? fee.wallet : null
+  const paid = buy && cut ? feeOf(amount, fee.bps) : 0n
+  const amountIn = amount - paid
   const swap = encodeAbiParameters([{ type: 'tuple', components: [
     { ...KEY, name: 'poolKey' }, { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' },
     { name: 'amountOutMinimum', type: 'uint128' }, { name: 'hookData', type: 'bytes' },
   ] }], [{ poolKey: poolKey(token, hook), zeroForOne: buy, amountIn, amountOutMinimum: minOut, hookData: '0x' }])
   const pair = [{ type: 'address' }, { type: 'uint256' }] as const
   const [from, to]: Hex[] = buy ? [zeroAddress, token] : [token, zeroAddress]
-  const input = encodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], [
-    encodePacked(['uint8', 'uint8', 'uint8'], [SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL]),
-    [swap, encodeAbiParameters(pair, [from, amountIn]), encodeAbiParameters(pair, [to, minOut])],
-  ])
-  return encodeFunctionData({ abi: routerAbi, functionName: 'execute', args: [encodePacked(['uint8'], [V4_SWAP]), [input], deadline] })
+  const steps: [number, Hex][] = [[SWAP_EXACT_IN_SINGLE, swap], [SETTLE_ALL, encodeAbiParameters(pair, [from, amountIn])]]
+  if (!buy && cut) steps.push([TAKE_PORTION, encodeAbiParameters(to3, [zeroAddress, cut, BigInt(fee.bps)])])
+  steps.push([TAKE_ALL, encodeAbiParameters(pair, [to, minOut])])
+  const input = encodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], [bytes(steps.map(s => s[0])), steps.map(s => s[1])])
+  const run: [number, Hex][] = [[V4_SWAP, input]]
+  if (paid > 0n && cut) run.unshift([TRANSFER, encodeAbiParameters(to3, [zeroAddress, cut, paid])])
+  return encodeFunctionData({ abi: routerAbi, functionName: 'execute', args: [bytes(run.map(r => r[0])), run.map(r => r[1]), deadline] })
 }

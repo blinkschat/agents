@@ -1,11 +1,13 @@
 /**
  * Builds the website: wraps every page in pages/ with the shared head, menu and footer, and copies static/.
  * A page starts with a comment holding its title and description. Pages may use these tags:
+ *   [[fee]]  [[most]]  [[tiers]]  [[feedata]]  [[contract]]  all from src/fee.ts, so the site and the app agree
  *   [[eyes]]  [[face scout]]  [[shot trades 1376 1038 | alt text]]  [[next checks]]  [[code | commands]]
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { FEE, rate } from '../src/fee.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'dist'), pages = join(here, 'pages')
@@ -28,7 +30,7 @@ const icon = (d: string) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="
 const social = `<a class="round" href="${REPO}" aria-label="Blinks on GitHub" title="GitHub">${icon('M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12')}</a><a class="round" href="${X}" aria-label="Blinks on X" title="X">${icon('M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z')}</a>`
 const swatch = (tone: string) => tone === 'crew' ? '<i class="swatch crew"><i></i><i></i><i></i><i></i></i>' : `<i class="swatch ${tone}">${eyes}</i>`
 const links = FEATURES.map(f => `<a href="/features/${f.id}">${swatch(f.tone)}<span><b>${f.name}</b><small>${f.text}</small></span></a>`).join('')
-const NAV = [['/how-it-works', 'How it works'], ['/docs', 'Docs'], ['/security', 'Security'], ['/faq', 'FAQ']]
+const NAV = [['/how-it-works', 'How it works'], ['/docs', 'Docs'], ['/security', 'Security'], ['/faq', 'FAQ'], ['/token', '$BLINKS']]
 
 const header = (path: string) => {
   const nav = NAV.map(([href, name]) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${name}</a>`).join('')
@@ -45,7 +47,7 @@ const footer = `<footer><div class="foot">
 <nav aria-label="Footer">
 ${column('Features', FEATURES.map(f => [`/features/${f.id}`, f.name]))}
 ${column('Learn', [['/how-it-works', 'How it works'], ['/docs', 'Docs'], ['/docs#troubleshooting', 'Troubleshooting'], ['/faq', 'FAQ']])}
-${column('Project', [[REPO, 'Source code'], [`${REPO}/issues`, 'Report a problem'], [`${REPO}/commits/main`, 'Latest changes'], [`${REPO}/blob/main/LICENSE`, 'MIT license']])}
+${column('Project', [['/token', '$BLINKS'], [REPO, 'Source code'], [`${REPO}/issues`, 'Report a problem'], [`${REPO}/commits/main`, 'Latest changes'], [`${REPO}/blob/main/LICENSE`, 'MIT license']])}
 ${column('Trust', [['/security', 'Security'], ['/risk', 'Risk notice'], ['/privacy', 'Privacy'], ['/terms', 'Terms']])}
 </nav></div>
 <div class="peek" aria-hidden="true">${['scout', 'analyst', 'risk', 'trader'].map(face).join('')}</div>
@@ -53,8 +55,19 @@ ${column('Trust', [['/security', 'Security'], ['/risk', 'Risk notice'], ['/priva
 
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
+// The website always describes the fee as charged, even before a fee wallet is set in the app.
+const charged = { ...FEE, wallet: '0x0', token: '0x0' } as const
+const pay = (held: number) => `${rate(charged, held).bps / 100}%`
+const short = (n: number) => n >= 1e6 ? `${n / 1e6} million` : n.toLocaleString('en-US')
+const tiers = `<ul class="tiers">${[{ hold: 0, off: 0 }, ...FEE.tiers].map((t, i) => `<li class="${['idle', 'scout', 'analyst', 'trader'][i]}">${eyes}<div><span class="big">${pay(t.hold)}</span><b>${t.off ? `${t.off}% off` : 'Full fee'}</b><small>${t.off ? `${short(t.hold)} $BLINKS` : 'Without $BLINKS'}</small></div></li>`).join('')}</ul>`
+const contract = FEE.token
+  ? `<div class="code"><pre tabindex="0"><code>${FEE.token}</code></pre><button type="button" class="copy">Copy</button></div><p class="note">$BLINKS on Robinhood Chain.</p>`
+  : `<p class="soon"><b>Not published yet.</b> The address will appear here and on <a href="${X}">@blinkschat</a>. Until then, treat any token using this name as fake.</p>`
+
 function tags(body: string): string {
   return body
+    .replaceAll('[[fee]]', () => pay(0)).replaceAll('[[most]]', () => `${FEE.tiers.at(-1)!.off}%`)
+    .replaceAll('[[tiers]]', () => tiers).replaceAll('[[contract]]', () => contract).replaceAll('[[feedata]]', () => html(JSON.stringify({ bps: FEE.bps, tiers: FEE.tiers })))
     .replaceAll('[[eyes]]', eyes)
     .replace(/\[\[face ([\w ]+)\]\]/g, (_, who) => face(who))
     .replace(/\[\[shot ([\w-]+) (\d+) (\d+) \| ([^\]]+)\]\]/g, (_, name, w, h, alt) =>

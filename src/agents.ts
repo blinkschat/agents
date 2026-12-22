@@ -1,5 +1,6 @@
 import { runChecks } from './checks.ts'
 import { marketCapEth, multiple } from './curve.ts'
+import { FEE } from './fee.ts'
 import { short } from './live.ts'
 import type { Model, Opinion } from './llm.ts'
 import type { Account, AgentId, Config, Launch, Message, Trade } from './types.ts'
@@ -38,12 +39,13 @@ export class Agents {
   stop() { this.abort?.abort() }
 
   /** The next launch worth discussing: old enough to judge, young enough to matter, with real holders. */
+  /** The agents never trade $BLINKS itself. They would be buying the token that pays for them. */
   pick(launches: Launch[]): Launch | undefined {
     const now = Date.now(), held = this.desk.account().held()
     return launches
       .filter(l => {
         const a = now - l.launchedAt, seen = this.reviewed.get(l.token)
-        return l.updatedAt > 0 && a >= MIN_AGE && a <= MAX_AGE && l.holders >= MIN_HOLDERS && !held.has(l.token)
+        return l.updatedAt > 0 && l.token.toLowerCase() !== FEE.token.toLowerCase() && a >= MIN_AGE && a <= MAX_AGE && l.holders >= MIN_HOLDERS && !held.has(l.token)
           && (!seen || (seen.count < MAX_REVIEWS && l.holders >= seen.holders * 2))
       })
       .sort((a, b) => b.holders - a.holders)[0]

@@ -58,6 +58,8 @@ export interface Trade {
   tokens: number
   eth: number
   pnlEth?: number
+  /** The Blinks fee, already included in the amounts above. */
+  feeEth?: number
   hash?: string
   reason: string
 }

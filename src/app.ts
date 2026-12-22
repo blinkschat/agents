@@ -12,6 +12,7 @@ import type { Store } from './store.ts'
 import type { Config, Message } from './types.ts'
 import { Wallet } from './wallet.ts'
 
+const pct = (bps: number) => `${bps / 100}%`
 /** Account value over the last day, one point every five minutes: [time, ETH]. */
 type Curve = [number, number][]
 interface Saved { messages: Message[]; paper: PaperState; paused: boolean; curve?: { paper: Curve; live: Curve } }
@@ -141,8 +142,8 @@ export class App {
       const t = e.trade, pnl = t.pnlEth ?? 0, lim = this.config.liveLimits
       this.say({
         agent: 'trader', channel: 'trades', source: 'code', token: { address: t.token, symbol: t.symbol }, hash: t.hash, verdict: e.type === 'buy' ? 'trade' : undefined,
-        text: e.type === 'buy' ? `Bought ${Math.round(t.tokens).toLocaleString('en-US')} ${t.symbol} for ${t.eth} real ETH. Out at +${lim.takeProfitPct}%, -${lim.stopLossPct}% or ${lim.maxHoldMinutes} min.`
-          : `Sold ${t.symbol} for ${t.eth.toFixed(5)} real ETH, ${pnl >= 0 ? '+' : ''}${pnl.toFixed(5)} ETH after gas. ${t.reason}.`,
+        text: e.type === 'buy' ? `Bought ${Math.round(t.tokens).toLocaleString('en-US')} ${t.symbol} for ${t.eth} real ETH${t.feeEth ? `, including a ${pct(Math.round(t.feeEth / t.eth * 10_000))} Blinks fee` : ''}. Out at +${lim.takeProfitPct}%, -${lim.stopLossPct}% or ${lim.maxHoldMinutes} min.`
+          : `Sold ${t.symbol} for ${t.eth.toFixed(5)} real ETH, ${pnl >= 0 ? '+' : ''}${pnl.toFixed(5)} ETH after gas${t.feeEth ? ' and fees' : ''}. ${t.reason}.`,
       })
     }
   }
@@ -156,7 +157,7 @@ export class App {
     if (on) { await this.wallet.unlock(passphrase); await this.live.mark() }
     this.agents.stop()
     this.live.setEnabled(on)
-    this.say({ agent: 'trader', channel: 'trades', source: 'code', text: on ? `Real trading is on. At most ${this.config.liveLimits.maxTradeEth} ETH per trade.` : 'Real trading is off. New buys are on paper. Real positions you still hold keep following your exit limits.' })
+    this.say({ agent: 'trader', channel: 'trades', source: 'code', text: on ? `Real trading is on. At most ${this.config.liveLimits.maxTradeEth} ETH per trade.${this.live.rate.bps ? ` The Blinks fee is ${pct(this.live.rate.bps)} of each buy and each sell.` : ''}` : 'Real trading is off. New buys are on paper. Real positions you still hold keep following your exit limits.' })
   }
 
   private close(token: string, reason: string) {
@@ -212,6 +213,7 @@ export class App {
         waiting: this.live.state.pending?.hash ?? '', cash: Number(this.live.balance) / 1e18, equity: this.live.equity(), dayPnl: this.live.dayPnl(),
         positions: this.live.state.positions.map(({ token, symbol, tokens, costEth, valueEth, openedAt }) => ({ token, symbol, tokens, costEth, valueEth, openedAt })),
         trades: this.live.state.trades.slice(-50), curve: this.curve.live,
+        fee: { ...this.live.rate, full: this.live.fee.bps, on: !!this.live.fee.wallet, token: this.live.fee.token, held: this.live.blinks, tiers: this.live.fee.tiers },
       },
       launches: this.feed.list().slice(0, 40).map(l => ({
         token: l.token, name: l.name, symbol: l.symbol, launchedAt: l.launchedAt, holders: l.holders, buys: l.buys, sells: l.sells,
