@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" width="120" alt="Blinks logo">
+  <a href="https://blinks.chat"><img src="https://blinks.chat/icon.svg" width="120" alt="Blinks logo"></a>
 </p>
 
 <h1 align="center">Blinks Agents</h1>
@@ -103,7 +103,7 @@ npm test
 npm run check
 ```
 
-The website for [blinks.chat](https://blinks.chat) lives in `site/`, and the shared RPC in `rpc/`. The RPC needs an `UPSTREAM_RPC_URL` secret, which must never be committed.
+The website for [blinks.chat](https://blinks.chat) lives in `site/`: pages in `site/pages`, everything else in `site/static`, and `node site/build.ts` puts them together. `node site/banners.ts` redraws the share banners. The shared RPC is in `rpc/`. The RPC needs an `UPSTREAM_RPC_URL` secret, which must never be committed.
 
 ## Risk
 

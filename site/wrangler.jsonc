@@ -3,7 +3,9 @@
   "name": "blinks-chat",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
-  "assets": { "directory": "./public", "not_found_handling": "404-page" },
+  // Puts pages/ and static/ together into dist/, for both dev and deploy.
+  "build": { "command": "node site/build.ts", "watch_dir": ["./pages", "./static"] },
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   "routes": [
     { "pattern": "blinks.chat", "custom_domain": true },
     { "pattern": "www.blinks.chat", "custom_domain": true }

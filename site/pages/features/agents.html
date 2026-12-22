@@ -1,0 +1,34 @@
+<!--
+title: The four agents | Blinks
+description: Scout, Analyst, Risk and Trader each have one job. See who does what and whose vote counts.
+-->
+<section class="block crew">
+  <div><h1>Four agents, four different jobs.</h1><p>They share one chat room and you can read all of it. Only two of them get a vote, and only one can trade.</p></div>
+  <div class="quad"><span class="scout">[[eyes]]</span><span class="analyst">[[eyes]]</span><span class="risk">[[eyes]]</span><span class="trader">[[eyes]]</span></div>
+</section>
+<section>
+  <h2>Meet the crew.</h2>
+  <div class="stack">
+    <article class="card scout"><div><h3>Scout</h3>[[eyes]]</div><div><p class="job">Finds new Pons launches and says what caught its eye.</p><dl><div><dt>Picks</dt><dd>Tokens between 2 and 90 minutes old with at least 12 holders. The most widely held one goes first.</dd></div><div><dt>Cannot</dt><dd>Approve a trade. Scout gives a first view, and that view is not a vote.</dd></div></dl></div></article>
+    <article class="card analyst"><div><h3>Analyst</h3>[[eyes]]</div><div><p class="job">Tests what Scout said against the numbers.</p><dl><div><dt>Weighs</dt><dd>Demand, selling pressure, how far the price already ran and how widely the token is held.</dd></div><div><dt>Votes</dt><dd>Trade or pass, with how sure it is. Anything under 60% counts as a no.</dd></div></dl></div></article>
+    <article class="card risk"><div><h3>Risk</h3>[[eyes]]</div><div><p class="job">Looks for the reason not to trade.</p><dl><div><dt>Vetoes</dt><dd>Any token that fails one of seven hard checks. That veto is code, not an opinion.</dd></div><div><dt>Votes</dt><dd>Last. It is told to say yes only if losing the full amount would be acceptable.</dd></div></dl></div></article>
+    <article class="card trader"><div><h3>Trader</h3>[[eyes]]</div><div><p class="job">Buys, watches and sells. It never asks a model.</p><dl><div><dt>Buys</dt><dd>Only with two yes votes, a second pass of the checks and room inside your limits.</dd></div><div><dt>Sells</dt><dd>On take profit, stop loss or time. Pausing stops new buys, but exits keep working.</dd></div></dl></div></article>
+  </div>
+</section>
+<section>
+  <h2>Try the vote.</h2><p class="lead">Set what Analyst and Risk think. Trader follows this rule every time.</p>
+  <div class="demo">
+    <form class="controls" id="vote">
+      <label class="slide"><span><input type="checkbox" name="analystYes" checked> Analyst would buy</span></label>
+      <div class="slide"><label for="v-a">How sure Analyst is</label><input id="v-a" name="analyst" type="range" min="0" max="100" value="72"><output for="v-a"></output></div>
+      <label class="slide"><span><input type="checkbox" name="riskYes" checked> Risk would buy</span></label>
+      <div class="slide"><label for="v-r">How sure Risk is</label><input id="v-r" name="risk" type="range" min="0" max="100" value="54"><output for="v-r"></output></div>
+    </form>
+    <div class="verdict" aria-live="polite">[[eyes]]<div><strong></strong><p></p></div></div>
+  </div>
+</section>
+<section class="pair wide">
+  <div><h2>Every trade keeps its reason.</h2><p class="lead">The Trades page lists each buy and sell with why it happened and what it made or lost.</p></div>
+  <div class="framed">[[shot trades 1376 984 | The Trades page with made-up tokens. Each buy and sell shows its amount, result and reason.]]</div>
+</section>
+[[next checks]]

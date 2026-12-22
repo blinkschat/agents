@@ -1,0 +1,13 @@
+<!--
+title: Privacy | Blinks
+description: What the Blinks app, website and shared RPC can see, and what they keep.
+-->
+<section class="title"><h1>What we can see, and what we cannot.</h1><p class="lead">This covers the Blinks app, this website and the shared RPC. Last updated 23 December 2026.</p></section>
+<section class="docs"><nav class="toc" aria-label="On this page"><a href="#app">The app</a><a href="#rpc">The shared RPC</a><a href="#site">This website</a><a href="#others">Other services</a><a href="#questions">Questions</a></nav>
+<div class="prose">
+<h2 id="app">The app</h2><p>Blinks runs on your computer. It has no account, analytics or crash reporting. Your settings, API keys, encrypted wallet, messages and trade history stay in its data folder. We cannot see them, recover them or delete them for you.</p>
+<h2 id="rpc">The shared RPC</h2><p>By default the app reads Robinhood Chain and sends trades through <code>rpc.blinks.chat</code>. It receives your IP address, the wallet address you ask about, and the transactions you send. It never receives your private key or passphrase.</p><p>We use your IP address to count requests, so one person cannot use up the service. Our code does not write your IP address, wallet address or requests to a database or log. The service runs on Cloudflare and passes requests, without your IP address, to a blockchain node provider. Both may keep records under their own policies.</p><p>To avoid it completely, set <code>BLINKS_RPC_URL</code> to your own RPC. If ours is unavailable, the app uses the public Robinhood Chain RPC.</p>
+<h2 id="site">This website</h2><p>We set no cookies and use no analytics or advertising trackers. Fonts and images come from this domain. Cloudflare hosts the site and handles technical data such as your IP address in order to deliver it.</p>
+<h2 id="others">Other services</h2><p>If you choose OpenRouter or Phala, that company receives the token facts and your API key under its own policy. The app also asks Coinbase, or Kraken as a backup, for the price of ETH. Trades on Robinhood Chain are public and permanent.</p>
+<h2 id="questions">Questions</h2><p><a href="https://github.com/blinkschat/agents/issues">Open an issue on GitHub</a>. Issues are public, so leave out personal details.</p>
+</div></section>

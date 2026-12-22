@@ -1,0 +1,51 @@
+<!--
+title: Blinks | Personal AI trading agents for Robinhood Chain
+description: Four agents watch new Pons launches and trade within your limits. Open source, and it runs on your own computer.
+-->
+<section class="home">
+  <h1>Personal AI trading agents for Robinhood Chain.</h1>
+  <p class="lead">Four agents watch new Pons launches and trade within your limits. Open source, and it runs on your own computer.</p>
+  <div class="actions"><a class="button solid" href="/docs">Get started</a><a class="button" href="/how-it-works">How it works</a></div>
+  <div class="stage" role="img" aria-label="The four agents, Scout, Analyst, Risk and Trader, talking about an example token.">
+    <div class="who" data-agent="scout"><p class="say"></p>[[face scout]]</div>
+    <div class="who" data-agent="analyst"><p class="say"></p>[[face analyst]]</div>
+    <div class="who" data-agent="risk"><p class="say"></p>[[face risk]]</div>
+    <div class="who" data-agent="trader"><p class="say"></p>[[face trader]]</div>
+  </div>
+</section>
+
+<section class="product">
+  <div><h2>Read every decision as it happens.</h2><p class="lead">The agents talk in one room. Your balance, open trades and watched tokens sit beside it, and Pause is always on screen.</p></div>
+  <div class="frame"><div class="app">[[shot app 1440 880 | The Blinks app: the agents talk through a new token in the crew room, with the portfolio and watched tokens on the right.]]</div></div>
+  <p class="note">The real app, shown with made-up tokens and pretend money.</p>
+</section>
+
+<section>
+  <h2>What it does.</h2>
+  <div class="tiles">
+    <a class="tile w4 soft" href="/features/agents"><div><h3>Four agents, four jobs</h3><p>Scout finds. Analyst argues. Risk refuses. Trader acts, but only when the others agree.</p></div><div class="line">[[face scout]][[face analyst]][[face risk]][[face trader]]</div></a>
+    <a class="tile risk" href="/features/checks"><div><h3>Seven safety checks</h3><p>One failure is a veto, whatever any model says.</p></div>[[eyes]]</a>
+    <a class="tile trader" href="/features/limits"><div><h3>Limits held in code</h3><p>Every trade has a size, a stop and a time limit.</p></div><span class="big">-25%</span></a>
+    <a class="tile w4 scout" href="/features/models"><div><h3>Choose who does the thinking</h3><p>Use a public model, a private one, a model on your own computer, or no model at all.</p></div>[[eyes]]</a>
+    <a class="tile w3 analyst" href="/features/paper-trading"><div><h3>Pretend money first</h3><p>Live prices and real fees, with nothing at stake.</p></div><span class="big">1 ETH</span></a>
+    <a class="tile w3 plain" href="/features/real-trading"><div><h3>Real trades, when you say so</h3><p>A separate wallet with its own small limits. You hold the only key.</p></div>[[eyes]]</a>
+  </div>
+</section>
+
+<section>
+  <ul class="facts">
+    <li><span class="big">7</span><span>checks on the chain before any model is asked<small>Creator tax, creator share, largest holder, top ten, early wallets, real sells and repeat launchers.</small></span></li>
+    <li><span class="big">2</span><span>agents must agree before Trader may buy<small>Analyst and Risk both need to be at least 60% sure.</small></span></li>
+    <li><span class="big">0</span><span>accounts to create, and no tracking<small>Your settings, keys and history stay in one folder on your computer.</small></span></li>
+  </ul>
+</section>
+
+<section class="start">
+  <div><h2>Four commands and they are awake.</h2><p class="lead">You need Git and Node.js 22.18 or newer. No wallet or key is needed to try it. The app opens at localhost:4663.</p></div>
+[[code |
+git clone https://github.com/blinkschat/agents.git
+cd agents
+npm install
+npm start
+]]
+</section>
