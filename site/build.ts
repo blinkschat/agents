@@ -1,7 +1,7 @@
 /**
  * Builds the website: wraps every page in pages/ with the shared head, menu and footer, and copies static/.
  * A page starts with a comment holding its title and description. Pages may use these tags:
- *   [[fee]]  [[most]]  [[tiers]]  [[feedata]]  [[contract]]  all from src/fee.ts, so the site and the app agree
+ *   [[fee]]  [[most]]  [[tiers]]  [[feedata]]  [[ca]]  [[contract]]  all from src/fee.ts, so the site and the app agree
  *   [[eyes]]  [[face scout]]  [[shot trades 1376 1038 | alt text]]  [[next checks]]  [[code | commands]]
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -60,14 +60,14 @@ const charged = { ...FEE, wallet: '0x0', token: '0x0' } as const
 const pay = (held: number) => `${rate(charged, held).bps / 100}%`
 const short = (n: number) => n >= 1e6 ? `${n / 1e6} million` : n.toLocaleString('en-US')
 const tiers = `<ul class="tiers">${[{ hold: 0, off: 0 }, ...FEE.tiers].map((t, i) => `<li class="${['idle', 'scout', 'analyst', 'trader'][i]}">${eyes}<div><span class="big">${pay(t.hold)}</span><b>${t.off ? `${t.off}% off` : 'Full fee'}</b><small>${t.off ? `${short(t.hold)} $BLINKS` : 'Without $BLINKS'}</small></div></li>`).join('')}</ul>`
-const contract = FEE.token
-  ? `<div class="code"><pre tabindex="0"><code>${FEE.token}</code></pre><button type="button" class="copy">Copy</button></div><p class="note">$BLINKS on Robinhood Chain.</p>`
-  : `<p class="soon"><b>Not published yet.</b> The address will appear here and on <a href="${X}">@blinkschat</a>. Until then, treat any token using this name as fake.</p>`
+// The contract address box. It says TBA until FEE.token is set, then shows that address everywhere.
+const ca = `<div class="ca"><b>CA</b><code>${FEE.token || 'TBA'}</code><button type="button" class="copy"${FEE.token ? '' : ' disabled'} aria-label="Copy the $BLINKS contract address">Copy</button></div>`
+const contract = `${ca}<p class="note">${FEE.token ? '$BLINKS on Robinhood Chain.' : `The address will appear here and on <a href="${X}">@blinkschat</a>. Until then, treat any token using this name as fake.`}</p>`
 
 function tags(body: string): string {
   return body
     .replaceAll('[[fee]]', () => pay(0)).replaceAll('[[most]]', () => `${FEE.tiers.at(-1)!.off}%`)
-    .replaceAll('[[tiers]]', () => tiers).replaceAll('[[contract]]', () => contract).replaceAll('[[feedata]]', () => html(JSON.stringify({ bps: FEE.bps, tiers: FEE.tiers })))
+    .replaceAll('[[tiers]]', () => tiers).replaceAll('[[contract]]', () => contract).replaceAll('[[ca]]', () => ca).replaceAll('[[feedata]]', () => html(JSON.stringify({ bps: FEE.bps, tiers: FEE.tiers })))
     .replaceAll('[[eyes]]', eyes)
     .replace(/\[\[face ([\w ]+)\]\]/g, (_, who) => face(who))
     .replace(/\[\[shot ([\w-]+) (\d+) (\d+) \| ([^\]]+)\]\]/g, (_, name, w, h, alt) =>
