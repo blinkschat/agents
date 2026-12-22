@@ -54,6 +54,13 @@ export class Chain {
     return logs.map(l => ({ token: l.args.token, deployer: l.args.deployer, block: l.blockNumber, startTick: l.args.startTick }))
   }
 
+  /** The launch of one token, if it happened in this block range. */
+  async launchOf(token: Hex, fromBlock: bigint, toBlock: bigint): Promise<RawLaunch | undefined> {
+    const logs = await this.client.getLogs({ address: PONS_FACTORY, event: launched, args: { token, pairToken: zeroAddress }, fromBlock, toBlock, strict: true })
+    const l = logs[0]
+    return l && { token: l.args.token, deployer: l.args.deployer, block: l.blockNumber, startTick: l.args.startTick }
+  }
+
   async launchesBy(deployer: Hex, fromBlock: bigint, toBlock: bigint) {
     return (await this.client.getLogs({ address: PONS_FACTORY, event: launched, args: { deployer }, fromBlock, toBlock })).length
   }

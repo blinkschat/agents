@@ -6,6 +6,8 @@ const WEEK_BLOCKS = 4_800_000n
 const BACKFILL_BLOCKS = 60_000n // about two hours
 export const TRACK_MS = 2 * 60 * 60_000
 const KEEP = 80
+/** How long to wait before looking again for a held token whose launch was not found. */
+const LOOKUP_RETRY_MS = 10 * 60_000
 
 async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>) {
   const queue = [...items]
@@ -23,6 +25,7 @@ export class Feed {
   private ledgers = new Map<string, { ledger: Ledger; next: bigint }>()
   private pending: RawLaunch[] = []
   private failures = new Map<string, number>()
+  private lookups = new Map<string, number>()
   private next = 0n
   private chain: Chain
 
@@ -36,6 +39,7 @@ export class Feed {
       this.pending.push(...await this.chain.launches(this.next, head))
       this.next = head + 1n
     }
+    await this.recover(held, head)
 
     const fresh = this.pending
     this.pending = []
@@ -54,6 +58,25 @@ export class Feed {
     this.trim(held)
     this.block = Number(head)
     this.lastSync = Date.now()
+  }
+
+  /**
+   * After a restart the backfill only covers about two hours, so a position in an
+   * older token would stop getting prices. Find the launch of each held token we
+   * do not know yet and load it like a new one.
+   */
+  private async recover(held: Set<string>, head: bigint) {
+    const now = Date.now()
+    const waiting = new Set(this.pending.map(r => r.token.toLowerCase()))
+    const missing = [...held].filter(t => !this.launches.has(t) && !waiting.has(t.toLowerCase()) && (this.lookups.get(t) ?? 0) <= now)
+    const from = head > WEEK_BLOCKS ? head - WEEK_BLOCKS : 0n
+    await pool(missing, 2, async token => {
+      this.lookups.set(token, now + LOOKUP_RETRY_MS)
+      try {
+        const raw = await this.chain.launchOf(token as `0x${string}`, from, head)
+        if (raw) { this.pending.push(raw); this.failures.delete(raw.token) }
+      } catch { this.lookups.set(token, now + 30_000) }
+    })
   }
 
   private async add(raw: RawLaunch, head: bigint) {
