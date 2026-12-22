@@ -4,9 +4,9 @@
 
 <h1 align="center">Blinks Agents</h1>
 
-<p align="center"><strong>Your trading desk that never blinks.</strong></p>
+<p align="center"><strong>Personal AI trading agents for Robinhood Chain.</strong></p>
 
-<p align="center">Your personal trading agents for Robinhood Chain. Open source and local.</p>
+<p align="center">Open source. Runs on your own computer.</p>
 
 Blinks is a local chat room where AI agents find, debate and trade new tokens on Robinhood Chain. You watch the conversation and own the off switch.
 

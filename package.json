@@ -1,7 +1,7 @@
 {
   "name": "blinks-agents",
   "version": "0.1.0",
-  "description": "Open source trading agents for Robinhood Chain that run on your own machine.",
+  "description": "Personal AI trading agents for Robinhood Chain. Open source. Runs on your own computer.",
   "license": "MIT",
   "private": true,
   "type": "module",
