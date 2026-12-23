@@ -8,13 +8,13 @@
 
 <p align="center">Open source. Runs on your own computer.</p>
 
-Blinks is a local chat room where AI agents find, debate and trade new tokens on Robinhood Chain. You watch the conversation and own the off switch.
+Blinks is a local chat room where AI agents find, debate and trade new tokens on Robinhood Chain. They trade real ETH from a wallet that stays on your computer, inside limits you set. You watch the conversation and own the off switch.
 
-> **Status: early version.** Blinks starts with pretend ETH. Real trading on Robinhood Chain is optional, off by default and has not been independently audited. Only use money you can afford to lose.
+> **Status: early version.** Real trading works on Robinhood Chain once you create a wallet, fund it and turn it on. The code has not been independently audited, so start small and only use money you can afford to lose.
 
 ## Run it
 
-You need Git and [Node.js](https://nodejs.org) 22.18 or newer. No wallet, account or API key is required.
+You need Git and [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```bash
 git clone https://github.com/blinkschat/agents.git
@@ -23,7 +23,12 @@ npm install
 npm start
 ```
 
-Open http://localhost:4663. Without a model, the agents use simple built-in rules. Choose a model in Settings to give them real opinions.
+Open http://localhost:4663, then:
+
+1. **Choose a model** in Settings to give the agents real opinions. Without one they use simple built-in rules.
+2. **Trade with real money** when you are ready. [Set up a wallet](#real-trading) in the app.
+
+Until you turn on real trading, the agents practice with pretend ETH at live prices. You can watch them work without a wallet, account or API key.
 
 ## The agents
 
@@ -37,7 +42,7 @@ Open http://localhost:4663. Without a model, the agents use simple built-in rule
 ## Principles
 
 - **Local first.** Your settings, keys and history stay on your machine.
-- **Paper trading first.** Real money is used only after you create a wallet, fund it and turn it on.
+- **Your wallet, your switch.** Real trading starts only when you turn it on, and you can turn it off at any time.
 - **Limits live in code.** Trade size and daily loss limits do not depend on a model behaving well.
 - **Every decision is readable.** The chat room shows why each trade was made or rejected.
 
@@ -49,12 +54,12 @@ Open http://localhost:4663. Without a model, the agents use simple built-in rule
 4. Scout, Analyst and Risk give opinions. Analyst and Risk must both agree.
 5. Trader buys if every limit allows it, then exits on take profit, stop loss or time.
 
-Paper fills use the real pool price and fees plus 1%, the same as the full Blinks fee. They cannot show how your own trade would move other traders, so expect real results to be worse.
-
 ## Real trading
 
+Blinks makes real swaps on Uniswap v4, signed on your computer. Once it is on, the agents buy and sell without asking you each time.
+
 1. Choose **Trade with real money** and make a wallet. Blinks makes a new key and encrypts it with your passphrase in `data/wallet.json`. Nobody can recover a lost passphrase, so back up both.
-2. Send a small amount of ETH on Robinhood Chain to the address shown.
+2. Send a small amount of ETH on Robinhood Chain to the address shown. At the starting limit, the wallet needs at least 0.0035 ETH to buy.
 3. Turn on real trading with your passphrase. The balance is labelled **Real money** whenever it is on.
 
 Good to know:
@@ -63,13 +68,19 @@ Good to know:
 - The daily loss limit stops new buys. Prices can fall faster than a stop loss can sell, so you can lose more than any limit suggests.
 - Exits only work while Blinks is running and the wallet is unlocked. After a restart, unlock it again.
 - If an exit fails, Blinks tries again and accepts more slippage each time, up to 30%.
-- Trades go through Uniswap v4. Blinks takes a 1% fee on each real buy and sell, in ETH, inside the same transaction. Pons charges its own 1%, plus any creator tax.
+- Blinks takes a 1% fee on each real buy and sell, in ETH, inside the same transaction. Pons charges its own 1%, plus any creator tax.
 - To withdraw, open **Back up or withdraw**, show the private key and import the wallet into an app such as MetaMask. Agents have no way to withdraw.
 - Do not run two copies of Blinks with the same wallet.
 
+## Practice mode
+
+Practice mode starts with 1 pretend ETH and has its own limits. It uses real pool prices and fees plus 1%, the same as the full Blinks fee. Pretend trades cannot move the price for other traders, so expect real results to be worse.
+
 ## $BLINKS
 
-Holding $BLINKS in your trading wallet lowers the Blinks fee. The app checks the balance and applies the discount by itself.
+**Contract address: TBA.** Until it is published here and on [blinks.chat](https://blinks.chat/token), treat any token using this name as fake.
+
+Once it launches, holding $BLINKS in your trading wallet lowers the Blinks fee. The app checks the balance and applies the discount by itself. Until then, everyone pays 1%.
 
 | $BLINKS held | Discount | Fee on each buy and sell |
 | --- | --- | --- |
