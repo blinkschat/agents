@@ -107,6 +107,11 @@ summary { list-style: none; } summary::-webkit-details-marker { display: none; }
 .line { display: flex; } .line .face { width: 21%; margin-right: -3%; font-size: 18px; transition: transform .4s var(--ease); } .tile:hover .line .face:nth-child(odd) { transform: translateY(-10%); } .tile:hover .line .face:nth-child(even) { transform: translateY(6%); }
 .big { font-size: clamp(3.4rem, 7vw, 6rem); font-weight: 620; letter-spacing: -.065em; line-height: .9; font-variant-numeric: tabular-nums; }
 
+/* Why it is open source */
+.yours { background: var(--risk); color: var(--dark); border-radius: 28px; padding: clamp(24px, 4.4vw, 64px); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(32px, 5vw, 80px); }
+.yours h2 { font-size: clamp(2.6rem, 6vw, 5.2rem); letter-spacing: -.055em; line-height: .98; } .yours h2 span { display: block; } .own { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; } .own .eyes { width: 36%; }
+.yours p { font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.3; letter-spacing: -.02em; font-weight: 550; } .yours dl { display: grid; gap: 22px; margin-top: 28px; } .yours dd { margin-top: 2px; max-width: 32em; }
+
 .facts { display: grid; gap: 4px; }
 .facts li { display: grid; grid-template-columns: minmax(150px, .32fr) 1fr; align-items: center; gap: clamp(20px, 5vw, 72px); font-size: clamp(1.4rem, 3vw, 2.5rem); line-height: 1.15; letter-spacing: -.035em; font-weight: 550; text-wrap: balance; }
 .facts .big { font-size: clamp(5rem, 13vw, 11rem); text-align: right; }
@@ -200,8 +205,8 @@ footer { margin-top: var(--gap); } .foot { display: grid; grid-template-columns:
 @media (max-width: 960px) {
   .bar nav, .act .social { display: none; } .burger { display: block; } .bar { gap: 10px; }
   .tile, .tile.w4, .tile.w3 { grid-column: span 3; } .tile.w4 { grid-column: span 6; }
-  .block, .demo, .pair, .pair.wide, .start, .card, .steps > li { grid-template-columns: minmax(0, 1fr); } .card { position: static; min-height: 0; }
-  .block > .eyes { width: 56%; justify-self: start; } .foot { grid-template-columns: 1fr; }
+  .block, .yours, .demo, .pair, .pair.wide, .start, .card, .steps > li { grid-template-columns: minmax(0, 1fr); } .card { position: static; min-height: 0; }
+  .block > .eyes { width: 56%; justify-self: start; } .own .eyes { display: none; } .foot { grid-template-columns: 1fr; }
   .docs, .faq > div { grid-template-columns: minmax(0, 1fr); } .toc { position: static; display: flex; flex-wrap: wrap; gap: 6px; } .toc a { margin: 0; background: var(--panel); }
 }
 @media (max-width: 640px) {

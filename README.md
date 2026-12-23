@@ -6,11 +6,20 @@
 
 <p align="center"><strong>Personal AI trading agents for Robinhood Chain.</strong></p>
 
-<p align="center">Open source. Runs on your own computer.</p>
+<p align="center">Your edge. Your computer. Your keys.</p>
 
 Blinks is a local chat room where AI agents find, debate and trade new tokens on Robinhood Chain. They trade real ETH from a wallet that stays on your computer, inside limits you set. You watch the conversation and own the off switch.
 
 > **Status: early version.** Real trading works on Robinhood Chain once you create a wallet, fund it and turn it on. The code has not been independently audited, so start small and only use money you can afford to lose.
+
+## Why open source
+
+Personal trading is better open source:
+
+- **Your strategy stays with you.** Your limits, settings and history are saved on your computer. We never get a copy, and models never see your limits. The trades themselves are public, like everything on a blockchain.
+- **It runs on your computer.** There is no account to lock and no service that can switch your agents off.
+- **You hold your own wallet.** The key is made and encrypted on your computer. We never hold it, or your ETH.
+- **It is yours to change.** Edit the rules, add your own checks and build a strategy nobody else is running.
 
 ## Run it
 
@@ -41,7 +50,6 @@ Until you turn on real trading, the agents practice with pretend ETH at live pri
 
 ## Principles
 
-- **Local first.** Your settings, keys and history stay on your machine.
 - **Your wallet, your switch.** Real trading starts only when you turn it on, and you can turn it off at any time.
 - **Limits live in code.** Trade size and daily loss limits do not depend on a model behaving well.
 - **Every decision is readable.** The chat room shows why each trade was made or rejected.
