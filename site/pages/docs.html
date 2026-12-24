@@ -4,7 +4,7 @@ description: Install Blinks, choose a model, set limits, turn on real trading an
 -->
 <section class="title"><h1>Get Blinks running.</h1><p class="lead">You need Git and Node.js 22.18 or newer. Blinks is tested on a Mac. Linux and Windows should work too.</p></section>
 <section class="docs">
-<nav class="toc" aria-label="On this page"><a href="#install">Install</a><a href="#first-run">Your first run</a><a href="#model">Choose a model</a><a href="#limits">Set limits</a><a href="#real">Real trading</a><a href="#withdraw">Back up or withdraw</a><a href="#settings">Startup options</a><a href="#data">Your files</a><a href="#update">Update</a><a href="#troubleshooting">Troubleshooting</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#install">Install</a><a href="#first-run">Your first run</a><a href="#model">Choose a model</a><a href="#limits">Set limits</a><a href="#real">Real trading</a><a href="#withdraw">Back up or withdraw</a><a href="#mcp">Other AI apps</a><a href="#settings">Startup options</a><a href="#data">Your files</a><a href="#update">Update</a><a href="#troubleshooting">Troubleshooting</a></nav>
 <div class="prose">
 <h2 id="install">Install</h2>
 <p>Check your Node.js version with <code>node --version</code>, then run:</p>
@@ -30,6 +30,10 @@ npm start
 <p>After a restart, unlock the wallet again. Until you do, Blinks cannot sell what you hold.</p>
 <h2 id="withdraw">Back up or withdraw</h2>
 <p>Open Wallet, then <b>Back up or withdraw</b>, and show the private key. Import it into a wallet app such as MetaMask to move your money. Anyone who sees the key can take everything, so never share it.</p>
+<h2 id="mcp">Ask from other AI apps</h2><p>An AI app that supports MCP can answer questions about your agents while Blinks is running. It can look and pause buying, but it cannot trade. If you use the <code>claude</code> command, run this in your Blinks folder:</p>
+[[code |
+claude mcp add --scope user blinks -- node "$(pwd)/src/mcp.ts"]]
+<p>If you changed <code>PORT</code>, give the tools the same value in your AI app's settings. For other apps, and for what they can see, read <a href="/features/mcp">MCP tools</a>.</p>
 <h2 id="settings">Startup options</h2>
 <p>Set these as environment variables when you start Blinks.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Startup options"><table><thead><tr><th scope="col">Variable</th><th scope="col">Use</th></tr></thead><tbody><tr><td><code>PORT</code></td><td>Use a port other than 4663</td></tr><tr><td><code>BLINKS_RPC_URL</code></td><td>Use your own Robinhood Chain RPC instead of ours</td></tr><tr><td><code>BLINKS_DATA_DIR</code></td><td>Keep local data in another folder</td></tr><tr><td><code>OPENROUTER_API_KEY</code></td><td>Use a key without saving it</td></tr><tr><td><code>PHALA_AI_API_KEY</code></td><td>Use a key without saving it</td></tr></tbody></table></div>

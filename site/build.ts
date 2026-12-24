@@ -20,6 +20,7 @@ const FEATURES = [
   { id: 'paper-trading', tone: 'analyst', name: 'Pretend money', text: 'Live prices, nothing at stake' },
   { id: 'real-trading', tone: 'plain', name: 'Real trading', text: 'A separate wallet that you hold' },
   { id: 'models', tone: 'scout', name: 'Models and privacy', text: 'Public, private, local or none' },
+  { id: 'mcp', tone: 'analyst', name: 'MCP tools', text: 'Ask about your agents from other AI apps' },
 ]
 
 const eyes = '<svg class="eyes" viewBox="0 0 32 14" aria-hidden="true"><path d="M3 10a5 5 0 0 1 9 0M20 10a5 5 0 0 1 9 0"/><g><ellipse cx="7.5" cy="7" rx="2.7" ry="4.6"/><ellipse cx="24.5" cy="7" rx="2.7" ry="4.6"/></g></svg>'

@@ -125,17 +125,30 @@ demo('#holder', (f, box) => {
     `${eth(size * pay / 10_000)} on this trade${off ? ` instead of ${eth(size * bps / 10_000)}` : ''}. ${next ? `${(next.hold - held).toLocaleString('en-US')} more $BLINKS for ${next.off}% off.` : 'This is the lowest fee.'}`)
 })
 
-// Models: where the thinking happens.
-const picker = $('#model-demo')
-if (picker) {
-  const text = {
-    none: ['trader', 'No model is used.', 'Built-in rules write every opinion. They are free, simple and need no key.'],
-    openrouter: ['scout', 'OpenRouter sees the token facts.', 'Pick from many models and pay with your own key. OpenRouter and the model provider process each request.'],
-    phala: ['analyst', 'Phala runs it on secure hardware.', 'Private inference with your own key. Blinks does not verify the hardware receipts yet, so you are trusting Phala.'],
-    local: ['trader', 'The thinking stays on your computer.', 'Use Ollama, LM Studio or any OpenAI-compatible server. The default address is 127.0.0.1:11434.'],
-  }
+/** A row of buttons where each one shows its own outcome. The first is chosen at the start. */
+function choices(id, text) {
+  const picker = $(id)
+  if (!picker) return
   const buttons = $$('button', picker)
   const choose = b => { for (const x of buttons) x.setAttribute('aria-pressed', x === b); outcome($('.verdict', picker), ...text[b.value]) }
   for (const b of buttons) b.addEventListener('click', () => choose(b))
   choose(buttons[0])
 }
+
+// Models: where the thinking happens.
+choices('#model-demo', {
+  none: ['trader', 'No model is used.', 'Built-in rules write every opinion. They are free, simple and need no key.'],
+  openrouter: ['scout', 'OpenRouter sees the token facts.', 'Pick from many models and pay with your own key. OpenRouter and the model provider process each request.'],
+  phala: ['analyst', 'Phala runs it on secure hardware.', 'Private inference with your own key. Blinks does not verify the hardware receipts yet, so you are trusting Phala.'],
+  local: ['trader', 'The thinking stays on your computer.', 'Use Ollama, LM Studio or any OpenAI-compatible server. The default address is 127.0.0.1:11434.'],
+})
+
+// MCP: what another AI app can find out, and the one thing it cannot do.
+choices('#ask-demo', {
+  new: ['scout', 'Three new launches.', 'NAPCAT leads with 64 holders after 9 minutes. ZED and ADOG each failed a safety check.'],
+  check: ['analyst', 'ZED fails 1 of 7.', 'Wallets from the first 3 seconds hold 34% of supply. The limit is 20%.'],
+  why: ['risk', 'Early wallets hold too much.', 'Risk vetoed ZED because wallets from the first 3 seconds hold 34%. No model was asked.'],
+  day: ['trader', 'Up 0.017 pretend ETH.', 'They bought NAPCAT and WOBBLE. NAPCAT is up 34% and WOBBLE is down 14%.'],
+  pause: ['idle', 'Buying is paused.', 'Tokens you already hold keep their exit rules. Press Resume in the Blinks app to start again.'],
+  buy: ['risk', 'It cannot do that.', 'There is no tool for buying. Only your own agents can buy, inside the limits you set.', true],
+})
