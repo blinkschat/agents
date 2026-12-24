@@ -17,7 +17,7 @@ export interface Fee {
 export const FEE: Fee = {
   bps: 100,
   wallet: '0x50794b5dE71c616679c55AB2354B295E13477b6D',
-  token: '',
+  token: '0xE90BD87e80BB80d2BC20E013E11e93C9E28aA883',
   tiers: [{ hold: 1_000_000, off: 10 }, { hold: 5_000_000, off: 30 }, { hold: 10_000_000, off: 50 }],
 }
 

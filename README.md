@@ -86,9 +86,15 @@ Practice mode starts with 1 pretend ETH and has its own limits. It uses real poo
 
 ## $BLINKS
 
-**Contract address: TBA.** Until it is published here and on [blinks.chat](https://blinks.chat/token), treat any token using this name as fake.
+**Contract address on Robinhood Chain:**
 
-Once it launches, holding $BLINKS in your trading wallet lowers the Blinks fee. The app checks the balance and applies the discount by itself. Until then, everyone pays 1%.
+```
+0xE90BD87e80BB80d2BC20E013E11e93C9E28aA883
+```
+
+The same address is on [blinks.chat](https://blinks.chat/token). Treat any other token using this name as fake.
+
+Holding $BLINKS in your trading wallet lowers the Blinks fee. The app checks the balance and applies the discount by itself.
 
 | $BLINKS held | Discount | Fee on each buy and sell |
 | --- | --- | --- |
