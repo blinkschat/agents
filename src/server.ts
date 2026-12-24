@@ -38,6 +38,7 @@ export function serve(app: App, port: number) {
       const path = (req.url ?? '/').split('?')[0]
       if (req.method === 'GET') {
         if (path === '/api/state') return json(res, 200, app.view())
+        if (path === '/api/check') return json(res, 200, { found: app.check(new URL(req.url!, 'http://localhost').searchParams.get('token') ?? '') })
         if (path === '/api/events') {
           res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
           const send = () => { res.write(`data: ${JSON.stringify(app.view())}\n\n`) }

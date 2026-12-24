@@ -199,6 +199,13 @@ export class App {
 
   forgetKey() { this.config = { ...this.config, apiKey: '' }; this.store.write('config.json', this.config); this.changed() }
 
+  /** Every safety check for a tracked launch, by address or symbol. Copies can share a symbol, so there may be several. */
+  check(query: string) {
+    const q = query.toLowerCase()
+    return this.feed.list().filter(l => l.token.toLowerCase() === q || l.symbol.toLowerCase() === q).slice(0, 10)
+      .map(l => ({ token: l.token, name: l.name, symbol: l.symbol, launchedAt: l.launchedAt, updatedAt: l.updatedAt, checks: l.updatedAt ? runChecks(l) : [] }))
+  }
+
   /** What the browser sees. The API key is never included. */
   view() {
     const { apiKey, ...config } = this.effective()
@@ -217,7 +224,7 @@ export class App {
       },
       launches: this.feed.list().slice(0, 40).map(l => ({
         token: l.token, name: l.name, symbol: l.symbol, launchedAt: l.launchedAt, holders: l.holders, buys: l.buys, sells: l.sells,
-        multiple: multiple(l), marketCapEth: marketCapEth(l.tick), checked: l.updatedAt > 0,
+        multiple: multiple(l), marketCapEth: marketCapEth(l.tick), checked: l.updatedAt > 0, updatedAt: l.updatedAt,
         creatorShare: l.creatorShare, topHolderShare: l.topHolderShare, topTenShare: l.topTenShare, earlyShare: l.earlyShare, failed: l.updatedAt ? runChecks(l).filter(c => !c.ok).map(c => c.text) : [],
       })),
       paper: {

@@ -110,6 +110,40 @@ It is not needed to use Blinks, gives no ownership or share of the fees, and can
 
 Keys are saved in `data/config.json`, which only your user account can read, and are never sent to the browser. You can also set `OPENROUTER_API_KEY` or `PHALA_AI_API_KEY` instead of saving a key.
 
+## Use it from other AI apps
+
+Blinks has MCP tools, so an AI app such as Claude or Cursor can answer questions like "Why did Risk say no to this token?" while Blinks is running.
+
+| Tool | What it does |
+| --- | --- |
+| `latest_launches` | Lists new Pons launches and the checks they failed |
+| `check_token` | Runs the 7 safety checks on a launch from about the last two hours |
+| `read_debate` | Shows what the agents said and how they voted |
+| `portfolio` | Shows balances, positions and recent trades |
+| `pause_buying` | Stops new buys. Only you can resume, in the app |
+
+There are no tools to buy, sell, change a limit or use the wallet.
+
+If you use the `claude` command, run this in the Blinks folder:
+
+```bash
+claude mcp add --scope user blinks -- node "$(pwd)/src/mcp.ts"
+```
+
+For apps that use a JSON config, use the full path to your Blinks folder:
+
+```json
+{
+  "mcpServers": {
+    "blinks": { "command": "node", "args": ["/full/path/to/agents/src/mcp.ts"] }
+  }
+}
+```
+
+If the app cannot find Node.js, replace `node` with the path that `which node` prints. If you changed `PORT`, set the same value in the `env` of this config.
+
+The AI app you connect can see your balances, trades and the agents' chat when it uses these tools, and may send them to its model provider. It never gets your keys, passphrase or wallet address from Blinks. Token names are written by strangers, so be careful if the same AI app can also spend money or run commands.
+
 ## Settings
 
 | Variable | Use |
