@@ -8,8 +8,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { START_ETH, type PaperState } from '../src/paper.ts'
 
-/** The test ends when both sides have this many finished trades, or after this many days. Fixed before it started. */
-export const GOAL = 30, DAYS = 14
+/** How long the test runs. Fixed before either side made a trade. */
+export const HOURS = 6
 export interface Side { finished: number; wins: number; open: number; total: number; trades: { at: number; symbol: string; pnl: number; reason: string }[] }
 export interface Results { status: 'waiting' | 'running' | 'done'; started?: number; updated?: number; model?: string; rules?: Side; ai?: Side }
 
@@ -20,9 +20,7 @@ export function side(p: PaperState): Side {
 }
 
 export function results(rules: PaperState, ai: PaperState, model: string, started: number, now = Date.now()): Results {
-  const r = side(rules), a = side(ai)
-  const done = (r.finished >= GOAL && a.finished >= GOAL) || now >= started + DAYS * 86_400_000
-  return { status: done ? 'done' : 'running', started, updated: now, model, rules: r, ai: a }
+  return { status: now >= started + HOURS * 3_600_000 ? 'done' : 'running', started, updated: now, model, rules: side(rules), ai: side(ai) }
 }
 
 if (import.meta.main) {

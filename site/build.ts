@@ -2,14 +2,14 @@
  * Builds the website: wraps every page in pages/ with the shared head, menu and footer, and copies static/.
  * A page starts with a comment holding its title and description. Pages may use these tags:
  *   [[fee]]  [[most]]  [[tiers]]  [[feedata]]  [[ca]]  [[contract]]  all from src/fee.ts, so the site and the app agree
- *   [[results]]  [[goal]]  [[days]]  the public test, from results.json
+ *   [[results]]  [[hours]]  the public test, from results.json
  *   [[eyes]]  [[face scout]]  [[shot trades 1376 1038 | alt text]]  [[next checks]]  [[code | commands]]
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FEE, rate } from '../src/fee.ts'
-import { DAYS, GOAL, type Results, type Side } from './results.ts'
+import { HOURS, type Results, type Side } from './results.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'dist'), pages = join(here, 'pages')
@@ -70,16 +70,17 @@ const contract = `${ca}<p class="note">${FEE.token ? '$BLINKS on Robinhood Chain
 // The public test. Set RESULTS to another file to preview it.
 const test = JSON.parse(readFileSync(process.env.RESULTS ?? join(here, 'results.json'), 'utf8')) as Results
 const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const clock = (at: number) => `${new Date(at).toISOString().slice(11, 16)} UTC on ${day(at)}`
 const signed = (n: number, digits: number) => `${n > 0 ? '+' : n < 0 ? '-' : ''}${Math.abs(n).toFixed(digits)}`
 function outcome(t: Results): string {
   const sides = [['analyst', 'Simple rules', 'No AI', t.rules], ['scout', 'AI', t.model ?? 'A language model', t.ai]] as const
   const card = (big: (s: Side) => string, small: (s: Side) => string) => `<ul class="duel">${sides.map(([tone, name, kind, s]) => `<li class="${tone}">${eyes}<div><span class="big">${s ? big(s) : 'Ready'}</span><b>${name}</b>${s ? `<small>${small(s)}</small>` : ''}<small>${html(kind)}</small></div></li>`).join('')}</ul>`
   if (t.status === 'waiting') return `<section><h2>Starting soon.</h2><p class="lead">Both copies are set up and have made no trades yet.</p>${card(() => '', () => '')}</section>`
-  if (t.status === 'running') return `<section><h2>The test is running.</h2><p class="lead">It started on ${day(t.started!)}. Profit and loss stay hidden until the end, so a lucky day cannot mislead anyone.</p>${card(s => `${Math.min(s.finished, GOAL)} of ${GOAL}`, () => 'finished trades')}<p class="note">Updated ${day(t.updated!)}.</p></section>`
+  if (t.status === 'running') return `<section><h2>The test is running.</h2><p class="lead">It started at ${clock(t.started!)} and runs for ${HOURS} hours. The result will be here after it ends.</p>${card(() => 'Trading', () => '')}</section>`
   const r = t.rules!, a = t.ai!, best = Math.max(r.total, a.total)
   const title = Math.abs(r.total - a.total) < 0.0005 ? 'It was a tie.' : `${a.total > r.total ? 'AI did better' : 'The simple rules did better'}${best < 0 ? ', but both lost' : ''}.`
   const list = [...r.trades.map(x => ({ ...x, by: 'Rules' })), ...a.trades.map(x => ({ ...x, by: 'AI' }))].sort((x, y) => x.at - y.at)
-  return `<section><h2>${title}</h2><p class="lead">From ${day(t.started!)} to ${day(t.updated!)}. Totals are after fees and include tokens still held.</p>${card(s => `${signed(s.total * 100, 1)}%`, s => `${signed(s.total, 4)} pretend ETH. ${s.wins} wins in ${s.finished} finished trades, ${s.open} still open.`)}</section>
+  return `<section><h2>${title}</h2><p class="lead">It ran for ${HOURS} hours from ${clock(t.started!)}. Totals are after fees and include tokens still held.</p>${card(s => `${signed(s.total * 100, 1)}%`, s => `${signed(s.total, 4)} pretend ETH. ${s.wins} wins in ${s.finished} finished trades, ${s.open} still open.`)}</section>
 <section><h2>Every finished trade.</h2>${list.length ? `<div class="scroll trades" tabindex="0"><table><thead><tr><th scope="col">Token</th><th scope="col">Copy</th><th scope="col">Result</th><th scope="col">Why it sold</th></tr></thead><tbody>${list.map(x => `<tr><th scope="row">${html(x.symbol)}</th><td>${x.by}</td><td>${signed(x.pnl, 4)} ETH</td><td>${html(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lead">Neither copy finished a trade.</p>'}</section>`
 }
 
@@ -87,7 +88,7 @@ function tags(body: string): string {
   return body
     .replaceAll('[[fee]]', () => pay(0)).replaceAll('[[most]]', () => `${FEE.tiers.at(-1)!.off}%`)
     .replaceAll('[[tiers]]', () => tiers).replaceAll('[[contract]]', () => contract).replaceAll('[[ca]]', () => ca).replaceAll('[[feedata]]', () => html(JSON.stringify({ bps: FEE.bps, tiers: FEE.tiers })))
-    .replaceAll('[[results]]', () => outcome(test)).replaceAll('[[goal]]', String(GOAL)).replaceAll('[[days]]', String(DAYS))
+    .replaceAll('[[results]]', () => outcome(test)).replaceAll('[[hours]]', String(HOURS))
     .replaceAll('[[eyes]]', eyes)
     .replace(/\[\[face ([\w ]+)\]\]/g, (_, who) => face(who))
     .replace(/\[\[shot ([\w-]+) (\d+) (\d+) \| ([^\]]+)\]\]/g, (_, name, w, h, alt) =>
