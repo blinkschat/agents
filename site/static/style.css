@@ -153,6 +153,10 @@ input[type=range] { width: 100%; accent-color: var(--ink); height: 28px; display
 .tiers b { display: block; margin-top: 18px; font-size: 1.3rem; font-weight: 620; letter-spacing: -.025em; } .tiers small { font-size: 16px; } .tiers .big { font-size: clamp(2.8rem, 5.6vw, 5rem); }
 
 /* The $BLINKS contract address, with a copy button */
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 44px; color: var(--dark); } .duel + .note { margin-top: 16px; }
+.duel li { border-radius: 28px; padding: clamp(24px, 3.4vw, 48px); min-height: 420px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; } .duel .eyes { width: 46%; }
+.duel .big { font-size: clamp(2.6rem, 6vw, 5rem); white-space: nowrap; } .duel b { display: block; margin-top: 18px; font-size: 1.5rem; font-weight: 620; letter-spacing: -.03em; } .duel small { display: block; margin-top: 6px; font-size: 16px; overflow-wrap: anywhere; }
+.trades { max-height: 560px; overflow: auto; } .trades thead th { position: sticky; top: 0; background: var(--bg); } .trades th, .trades td { padding-right: 20px; } .trades td { white-space: nowrap; }
 .ca { display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%; min-height: 56px; padding: 6px 6px 6px 22px; border-radius: 28px; background: var(--panel); color: var(--ink); } .ca code { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
 .ca .copy { position: static; flex: none; min-height: 44px; padding-inline: 20px; } .copy:disabled { opacity: .55; cursor: not-allowed; } .copy:disabled:hover { background: #36373d; }
 .block .ca { margin-top: 28px; background: var(--bg); } .ca + .note { margin-top: 14px; max-width: 34em; } .actions { align-items: center; }
@@ -210,6 +214,7 @@ footer { margin-top: var(--gap); } .foot { display: grid; grid-template-columns:
   .docs, .faq > div { grid-template-columns: minmax(0, 1fr); } .toc { position: static; display: flex; flex-wrap: wrap; gap: 6px; } .toc a { margin: 0; background: var(--panel); }
 }
 @media (max-width: 640px) {
+  .duel { grid-template-columns: minmax(0, 1fr); } .duel li { min-height: 300px; }
   .tile, .tile.w4, .tile.w3 { grid-column: 1 / -1; min-height: 300px; } .points { grid-template-columns: 1fr; } .honest ul { columns: 1; } .foot nav { grid-template-columns: 1fr 1fr; }
   .facts li { grid-template-columns: 92px 1fr; padding-block: 14px; } .quad > span { min-height: 120px; } .ca { gap: 10px; padding-left: 16px; } .ca code { font-size: .74em; } .ca .copy { padding-inline: 14px; } .tiers { grid-template-columns: 1fr 1fr; } .tiers li { min-height: 240px; } .verdict { min-height: 340px; }
   .frame { padding: 0; background: none; } .frame .app { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); } .frame .app picture { display: block; height: 100%; } .frame .app img { width: auto; max-width: none; height: 100%; border: 0; translate: -17% 0; }

@@ -1,0 +1,20 @@
+{
+  "status": "running",
+  "started": 1798196934000,
+  "updated": 1798196936609,
+  "model": "deepseek/deepseek-v4.1-flash",
+  "rules": {
+    "finished": 0,
+    "wins": 0,
+    "open": 0,
+    "total": 0,
+    "trades": []
+  },
+  "ai": {
+    "finished": 0,
+    "wins": 0,
+    "open": 0,
+    "total": 0,
+    "trades": []
+  }
+}
