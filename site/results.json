@@ -1,14 +1,21 @@
 {
-  "status": "running",
+  "status": "done",
   "started": 1798197245000,
-  "updated": 1798197249866,
+  "updated": 1798218845000,
   "model": "deepseek/deepseek-v4.1-flash",
   "rules": {
-    "finished": 0,
+    "finished": 1,
     "wins": 0,
     "open": 0,
-    "total": 0,
-    "trades": []
+    "total": -0.012865866602906006,
+    "trades": [
+      {
+        "at": 1798213230045,
+        "symbol": "Ztrade",
+        "pnl": -0.012865866602905982,
+        "reason": "Stop loss at -25%"
+      }
+    ]
   },
   "ai": {
     "finished": 0,
@@ -16,5 +23,7 @@
     "open": 0,
     "total": 0,
     "trades": []
-  }
+  },
+  "minutes": 190,
+  "note": "What happened to Ztrade: 27 wallets sold 18% of all its tokens within about a second. Our pretend buy used the price from just before that, so a real buy would probably have failed instead."
 }

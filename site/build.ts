@@ -9,7 +9,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FEE, rate } from '../src/fee.ts'
-import { HOURS, type Results, type Side } from './results.ts'
+import { headline, HOURS, type Results, type Side } from './results.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'dist'), pages = join(here, 'pages')
@@ -77,11 +77,12 @@ function outcome(t: Results): string {
   const card = (big: (s: Side) => string, small: (s: Side) => string) => `<ul class="duel">${sides.map(([tone, name, kind, s]) => `<li class="${tone}">${eyes}<div><span class="big">${s ? big(s) : 'Ready'}</span><b>${name}</b>${s ? `<small>${small(s)}</small>` : ''}<small>${html(kind)}</small></div></li>`).join('')}</ul>`
   if (t.status === 'waiting') return `<section><h2>Starting soon.</h2><p class="lead">Both copies are set up and have made no trades yet.</p>${card(() => '', () => '')}</section>`
   if (t.status === 'running') return `<section><h2>The test is running.</h2><p class="lead">It started at ${clock(t.started!)} and runs for ${HOURS} hours. The result will be here after it ends.</p>${card(() => 'Trading', () => '')}</section>`
-  const r = t.rules!, a = t.ai!, best = Math.max(r.total, a.total)
-  const title = Math.abs(r.total - a.total) < 0.0005 ? 'It was a tie.' : `${a.total > r.total ? 'AI did better' : 'The simple rules did better'}${best < 0 ? ', but both lost' : ''}.`
+  const r = t.rules!, a = t.ai!
+  const span = (m: number) => `${Math.floor(m / 60)} hours ${m % 60} minutes`
+  const ran = t.minutes ? `It was meant to run for ${HOURS} hours from ${clock(t.started!)}. Our computer went to sleep during it, so both copies ran for about ${span(t.minutes)}.` : `It ran for ${HOURS} hours from ${clock(t.started!)}.`
   const list = [...r.trades.map(x => ({ ...x, by: 'Rules' })), ...a.trades.map(x => ({ ...x, by: 'AI' }))].sort((x, y) => x.at - y.at)
-  return `<section><h2>${title}</h2><p class="lead">It ran for ${HOURS} hours from ${clock(t.started!)}. Totals are after fees and include tokens still held.</p>${card(s => `${signed(s.total * 100, 1)}%`, s => `${signed(s.total, 4)} pretend ETH. ${s.wins} wins in ${s.finished} finished trades, ${s.open} still open.`)}</section>
-<section><h2>Every finished trade.</h2>${list.length ? `<div class="scroll trades" tabindex="0"><table><thead><tr><th scope="col">Token</th><th scope="col">Copy</th><th scope="col">Result</th><th scope="col">Why it sold</th></tr></thead><tbody>${list.map(x => `<tr><th scope="row">${html(x.symbol)}</th><td>${x.by}</td><td>${signed(x.pnl, 4)} ETH</td><td>${html(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lead">Neither copy finished a trade.</p>'}</section>`
+  return `<section><h2>${headline(r, a)}</h2><p class="lead">${ran} Totals are after fees and include tokens still held.</p>${card(s => `${signed(s.total * 100, 1)}%`, s => `${signed(s.total, 4)} pretend ETH. ${s.wins} wins in ${s.finished} finished trade${s.finished === 1 ? '' : 's'}, ${s.open} still open.`)}</section>
+<section><h2>Every finished trade.</h2>${list.length ? `<div class="scroll trades" tabindex="0"><table><thead><tr><th scope="col">Token</th><th scope="col">Copy</th><th scope="col">Result</th><th scope="col">Why it sold</th></tr></thead><tbody>${list.map(x => `<tr><th scope="row">${html(x.symbol)}</th><td>${x.by}</td><td>${signed(x.pnl, 4)} ETH</td><td>${html(x.reason)}</td></tr>`).join('')}</tbody></table></div>${t.note ? `<p class="lead">${html(t.note)}</p>` : ''}` : '<p class="lead">Neither copy finished a trade.</p>'}</section>`
 }
 
 function tags(body: string): string {
