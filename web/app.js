@@ -291,7 +291,7 @@ function drawWallet() {
   const [title, text, go] = {
     none: ['Make a trading wallet', 'It is new, separate from your main wallet, and lives only on this computer. Your passphrase locks it.', 'Make wallet'],
     empty: ['Send it some ETH', `Use Robinhood Chain, and only what you can afford to lose. ${need} ETH${state.ethUsd ? ` (about ${money(need)})` : ''} covers one trade. This page notices when it arrives.`, ''],
-    ready: [`${money(live.cash)} ready`, `Real trading is off. Turn it on and the crew can spend this without asking you.${live.fee.on ? ` Blinks takes ${feePct(live.fee.bps)} of each buy and each sell.` : ''}`, 'Turn on real trading'],
+    ready: [`${money(live.cash)} ready`, `Real trading is off. Turn it on and the crew can spend this without asking you. Keep this computer plugged in with the lid open, because nothing can be sold while it sleeps.${live.fee.on ? ` Blinks takes ${feePct(live.fee.bps)} of each buy and each sell.` : ''}`, 'Turn on real trading'],
     on: [`${money(live.cash)}, trading`, live.cash < need + 0.0005 ? 'That is too little for another buy. Add ETH on Robinhood Chain, or lower the amount in Settings.' : `The crew may spend up to ${need} ETH${state.ethUsd ? ` (about ${money(need)})` : ''} per token. Keep Blinks open, or nobody can sell.`, ''],
     locked: ['Unlock your wallet', live.positions.length ? 'You hold real tokens. Your sell rules only work while it is unlocked.' : 'Real trading continues once it is unlocked.', 'Unlock'],
   }[step]

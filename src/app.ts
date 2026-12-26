@@ -1,4 +1,5 @@
 import { Agents, MIN_HOLDERS } from './agents.ts'
+import { AWAKE_TICK_MS, KeepAwake, SleepWatch, sleptText } from './awake.ts'
 import { Chain } from './chain.ts'
 import { runChecks } from './checks.ts'
 import { merge, defaults, PROVIDERS } from './config.ts'
@@ -90,7 +91,18 @@ export class App {
     void this.loop(3_000, () => this.discuss())
     void this.loop(4_000, () => this.guard())
     void this.loop(60_000, () => this.price.refresh())
+    const watch = new SleepWatch()
+    void this.loop(AWAKE_TICK_MS, async () => this.rest(watch))
   }
+
+  /** Keeps the computer awake while tokens are held, and says so if it slept anyway. */
+  private rest(watch: SleepWatch) {
+    const held = this.paper.state.positions.length + this.live.state.positions.length
+    this.awake.set(held > 0)
+    const slept = watch.tick(held)
+    if (slept) this.say({ agent: 'trader', channel: 'trades', source: 'code', text: sleptText(slept) })
+  }
+  private awake = new KeepAwake()
 
   private async loop(ms: number, step: () => Promise<void>) {
     for (;;) {

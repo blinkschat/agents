@@ -75,6 +75,7 @@ Good to know:
 - Real money has its own limits: 0.003 ETH per trade, 2 positions and 0.005 ETH daily loss to start. Settings can never go above 0.05 ETH per trade, 5 positions and 0.1 ETH daily loss.
 - The daily loss limit stops new buys. Prices can fall faster than a stop loss can sell, so you can lose more than any limit suggests.
 - Exits only work while Blinks is running and the wallet is unlocked. After a restart, unlock it again.
+- Nothing is sold while your computer sleeps. On a Mac, Blinks stops it from going to sleep by itself while you hold a token, but closing the lid still puts it to sleep. If it slept, the Trader tells you for how long.
 - If an exit fails, Blinks tries again and accepts more slippage each time, up to 30%.
 - Blinks takes a 1% fee on each real buy and sell, in ETH, inside the same transaction. Pons charges its own 1%, plus any creator tax.
 - To withdraw, open **Back up or withdraw**, show the private key and import the wallet into an app such as MetaMask. Agents have no way to withdraw.
